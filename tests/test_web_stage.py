@@ -273,8 +273,17 @@ async def run_stage(tmp_path, monkeypatch):
             assert await page.js("document.querySelector('#history').value") == ""
             await page.has("#records details[open]", "MISMATCH")
             assert await page.js("document.querySelector('#records details[open] .bit-diff') !== null")
+            await page.click("#arm")
+            await page.has("#comparison .result", "waiting for first press")
+            previous_seq = hub.node.seq
             await page.click("#stop")
             await page.has("#stream","stopped")
+            assert hub.node.seq == previous_seq
+            assert await page.js("document.querySelector('#comparison .result').innerText") == "Stopped before first press"
+            await page.has("#comparison", "A person stopped this check")
+            await page.has("#records details[open]", "A person stopped this check")
+            assert await page.js("document.querySelector('#comparison [aria-label=\"Heard no press\"]') !== null")
+            await page.screenshot("cancelled-1280x720")
             await page.value("#history","","change")
             await page.has("#records","MISMATCH / INVALID: ALREADY HEARD")
 

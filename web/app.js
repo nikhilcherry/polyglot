@@ -67,7 +67,7 @@
 
   // Each byte has the prediction above the corresponding received byte. The
   // two travel together when a wide frame wraps. Keep part boundaries intact.
-  function frameRows(predicted, actual) {
+  function frameRows(predicted, actual, absent = "waiting") {
     const size = Math.max(predicted.length, actual?.length || 0);
     let html = "";
     for (let p = 0; p < size; p++) {
@@ -87,7 +87,7 @@
         }
         bytes.push('<div class="byte"><span aria-label="Locked ' + esc(expected.slice(offset, offset+8) || "absent") + '">' + top +
           '</span><span class="' + (actual == null ? "placeholder" : "") + '" aria-label="Heard ' +
-          esc(actual == null ? "waiting" : received.slice(offset, offset+8) || "absent") + '">' + bottom + '</span></div>');
+          esc(actual == null ? absent : received.slice(offset, offset+8) || "absent") + '">' + bottom + '</span></div>');
       }
       html += '<div class="part"><h3>Part ' + (p+1) + ' · ' + counts(expected.length, "locked bit") +
         (actual == null ? "" : " / " + counts(received.length, "received bit")) + '</h3><div class="bit-block">' +
@@ -99,6 +99,7 @@
 
   function statusText(a) {
     if (!a) return "Ready to check";
+    if (a.status === "cancelled" && a.reason === "stopped_before_first_press") return "Stopped before first press";
     return a.result || ({arming:"Arming…", armed:"Waiting for first press", closing:"Checking release…"}[a.status] ?? words(a.status));
   }
   function statusClass(a) {
@@ -118,6 +119,7 @@
   }
   function checkReason(attempt, large) {
     if (!attempt?.reason) return "";
+    if (attempt.reason === "stopped_before_first_press") return "A person stopped this check. Node A received no press to compare.";
     if (!large) return words(attempt.reason);
     if (attempt.result === "MATCH" && attempt.actual) {
       const bits = attempt.actual.reduce((total, part) => total + part.length, 0);
@@ -135,7 +137,8 @@
       '</p><p class="' + (large ? "result " : "draft-status ") + (invalid ? "fail" : statusClass(attempt)) + '">' +
       esc(statusText(attempt)) + '</p>' + (invalid ? '<p class="fail">Invalid experiment record.</p>' : "") +
       (attempt?.result === "BAD CAPTURE" && !attempt.actual ? '<p>No reliable first-press bits to compare.</p>' : "") + (attempt?.reason ? '<p>' + esc(checkReason(attempt, large)) + '</p>' : "") +
-      frameRows(lock.parts, attempt?.actual) + (large ? lockInfo(lock) : "") + '</div>';
+      frameRows(lock.parts, attempt?.actual, attempt?.status === "cancelled" ? "no press" : "waiting") +
+      (large ? lockInfo(lock) : "") + '</div>';
   }
   function selectedNumber(id) {
     const field = $(id);
@@ -293,7 +296,7 @@
     const running = e?.status === "running";
     const open = e && !e.stopped;
     const current = e?.lock ? e.attempts[e.lock.lock_hash]?.at(-1) : null;
-    const pending = current && !current.result || ["captured","arming","waiting"].includes(e?.request?.status);
+    const pending = ["arming","armed","closing"].includes(current?.status) || ["captured","arming","waiting"].includes(e?.request?.status);
     const typed = selectedNumber("teach-temp");
     const call = state?.signals.find(s => s.name === "call_button");
     const canUse = {
