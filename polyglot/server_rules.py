@@ -112,21 +112,35 @@ class Rules:
         return public_draft(d)
 
     @staticmethod
-    def trigger_present(node, b, slot):
+    def trigger_record(b, slot):
         if "code" in b:
-            return {"slot": slot, "code": b["code"]} in node["codes"]
-        return {"slot": slot, "sha256": b["trigger_hash"]} in node["matchers"]
+            return "codes", {"slot": slot, "code": b["code"]}
+        return "matchers", {"slot": slot, "sha256": b["trigger_hash"]}
 
     @classmethod
-    def saved(cls, node, d):
+    def trigger_present(cls, node, b, slot):
+        kind, record = cls.trigger_record(b, slot)
+        return record in node[kind]
+
+    def remember_trigger(self, b, slot):
+        kind, record = self.trigger_record(b, slot)
+        inventory = self.state["inventory"][kind]
+        if record not in inventory:
+            inventory.append(record)
+
+    @classmethod
+    def verified_trigger(cls, node, d):
         return (
             healthy(node)
             and d["digest"] == digest(d["binding"])
             and d["wire"][4] == ACTIONS.get(d["binding"]["action"])
             and d["wire"][1] == d["rule_id"]
-            and d["wire"] in node["rules"]
             and cls.trigger_present(node, d["binding"], d["wire"][2])
         )
+
+    @classmethod
+    def saved(cls, node, d):
+        return cls.verified_trigger(node, d) and d["wire"] in node["rules"]
 
     def reconcile(self, node):
         drift = []
@@ -134,6 +148,11 @@ class Rules:
             drift.append("node_storage_unavailable")
         elif not node["execution_enabled"]:
             drift.append("node_execution_disabled")
+        # A process can die after the node commits the trigger but before the
+        # daemon records it. The durable approval identifies its exact slot and content.
+        for d in self.state["drafts"].values():
+            if d["status"] in {"saving", "active"} and self.verified_trigger(node, d):
+                self.remember_trigger(d["binding"], d["wire"][2])
         original_inventory = self.state["inventory"]
         for kind in ("codes", "matchers"):
             for record in original_inventory[kind]:
@@ -226,12 +245,8 @@ class Rules:
                 or digest(b) != d["digest"]
             ):
                 raise StateError("readback_conflict")
-            expected = (
-                {"slot": slot, "code": b["code"]} if codes else {"slot": slot, "sha256": b["trigger_hash"]}
-            )
-            inventory = self.state["inventory"]["codes" if codes else "matchers"]
-            if expected not in inventory:
-                inventory.append(expected)
+            self.remember_trigger(b, slot)
+            self.host.save()
             await self.host.hub.request("rule_put", rule=wire)
         except (HubError, StateError):
             # A later FIFO list settles a lost reply. No automatic write replay.
