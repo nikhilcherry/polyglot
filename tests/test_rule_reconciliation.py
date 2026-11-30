@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 
+import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from polyglot.daemon import Polyglot, make_app
@@ -105,5 +106,35 @@ def test_proposal_retries_after_persisted_uncertain_clear(tmp_path):
             await pg.connect()
             state = await (await client.get("/api/state")).json()
             assert [(d["id"], d["status"]) for d in state["drafts"]] == [(new_id, "pending")]
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize("observer", ["reset", "learn"])
+def test_disabled_list_revokes_rule_across_public_views(tmp_path, observer):
+    async def go():
+        async with room(tmp_path) as (pg, client, human):
+            approved = await approve(pg, client, human)
+            pg.hub.node.alloc.healthy = False
+            pg.hub.faults.arm("drop_reply", op="list")
+            timed_out = await client.post("/api/reset", json={}, headers=human)
+            assert timed_out.status == 503
+            previous = await (await client.get("/api/state")).json()
+            assert (previous["rules"][0]["status"], previous["drift"]) == ("active", [])
+
+            data = {} if observer == "reset" else {"name": "another_button"}
+            response = await client.post(f"/api/{observer}", json=data, headers=human)
+            assert response.status == (409 if observer == "reset" else 200)
+            for result in await projections(client, human, approved["id"]):
+                assert "node_execution_disabled" in result["drift"]
+                for row in [result["drafts"][0], result["rules"][0]]:
+                    assert row["status"] != "active"
+                    assert (row["wire"], row["digest"]) == (approved["wire"], approved["digest"])
+
+            pg.hub.node.alloc.healthy = True
+            await pg.connect()
+            for result in await projections(client, human, approved["id"]):
+                assert result["drift"] == []
+                assert (result["rules"][0]["status"], result["rules"][0]["outcome"]) == ("active", "confirmed")
 
     asyncio.run(go())

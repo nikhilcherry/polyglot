@@ -130,8 +130,10 @@ class Rules:
 
     def reconcile(self, node):
         drift = []
-        if not healthy(node):
+        if node["store_state"] != "ok":
             drift.append("node_storage_unavailable")
+        elif not node["execution_enabled"]:
+            drift.append("node_execution_disabled")
         original_inventory = self.state["inventory"]
         for kind in ("codes", "matchers"):
             for record in original_inventory[kind]:
@@ -172,11 +174,9 @@ class Rules:
 
     async def verify_after_write(self):
         try:
-            node = await self.host.ordered("list")
+            return await self.host.ordered("list", reconcile_rules=True)
         except HubError:
             return None
-        self.reconcile(node)
-        return node
 
     async def approve(self, id_):
         d = self.draft(id_)
@@ -191,8 +191,7 @@ class Rules:
                 raise StateError("stop_experiment_first")
         elif self.state["signals"].get(b["trigger"], {}).get("code") != b["code"]:
             raise StateError("trigger_changed")
-        node = await self.host.ordered("list")
-        self.reconcile(node)
+        node = await self.host.ordered("list", reconcile_rules=True)
         if self.state["drafts"].get(id_) is not d:
             raise StateError("draft_state")
         if not healthy(node) or self.state["reset"] == "unknown":
@@ -249,8 +248,7 @@ class Rules:
         return public_draft(d)
 
     async def delete(self, rule_id):
-        node = await self.host.ordered("list")
-        self.reconcile(node)
+        node = await self.host.ordered("list", reconcile_rules=True)
         d = next(
             (
                 d
@@ -276,7 +274,7 @@ class Rules:
         return public_draft(d)
 
     async def reset(self):
-        node = await self.host.ordered("list")
+        node = await self.host.ordered("list", reconcile_rules=True)
         if node["experiment"] or not healthy(node):
             raise StateError("node_busy_or_unavailable")
         self.state["reset"] = "unknown"
