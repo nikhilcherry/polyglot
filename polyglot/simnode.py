@@ -600,6 +600,7 @@ class SimNodeA:
         self.upload: _Upload | None = None
         self.busy = False
         self.last_end_ms: int | None = None
+        self.held_code: dict[str, Any] | None = None
         self.last_cap_end = -10**9
         self.fire_log: list[dict[str, Any]] = []
         self._reload_engine()
@@ -865,6 +866,19 @@ class SimNodeA:
         if not self.raw_output_paused:
             self.drain_captures()
 
+    @staticmethod
+    def _repeat_marker(timings: list[int]) -> bool:
+        # capture_decode.cpp accepts a complete NEC/LG marker or a train of such markers.
+        if len(timings) % 4 != 3:
+            return False
+        for offset in range(0, len(timings), 4):
+            if offset and timings[offset - 1] < 5800:
+                return False
+            for actual, nominal in zip(timings[offset:offset + 3], (9000, 2250, 560)):
+                if abs(actual - nominal) > nominal // 4 + 40:
+                    return False
+        return True
+
     def receive(self, frame: Frame, start_ms: int, repeat: bool = False) -> None:
         """One complete capture (receiver idle for 50 ms after it). Synchronous; actions run as tasks."""
         timings = list(frame.timings)
@@ -874,8 +888,15 @@ class SimNodeA:
             overflow = True
         dur = max(0, sum(timings) // 1000)
         end_ms = start_ms + dur
-        self.last_cap_end = end_ms
         decoded = None if overflow else frame.decoded
+        if start_ms - self.last_cap_end >= R.SILENCE_MS:
+            self.held_code = decoded
+        elif (decoded is None and not overflow and self.held_code
+              and self.held_code["proto"] in ("NEC", "LG") and self._repeat_marker(timings)):
+            decoded, repeat = self.held_code, True
+        elif self.held_code != decoded:
+            self.held_code = None
+        self.last_cap_end = end_ms
         if self.experiment:
             self.engine.last_end_ms = self.last_end_ms = end_ms
             if self.seq >= P.U32:
@@ -905,8 +926,8 @@ class SimNodeA:
         self.last_end_ms = self.engine.last_end_ms
         if d.gated:
             previous = self.pending_decision
-            if previous and previous.signature != d.signature:
-                self._cancel_press()
+            if previous:
+                self.pending_decision = self.engine.continue_press(previous, d)
         else:
             self.pending_decision = d if d.fired and not repeat else None
         if self.pending_decision:
