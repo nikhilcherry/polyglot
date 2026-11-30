@@ -43,6 +43,8 @@ class Rules:
         return exp
 
     async def propose(self, data, source):
+        if self.state["reset"] == "unknown":
+            raise StateError("reset_pending_retry")
         action = data["action"]
         if action not in ACTIONS:
             raise StateError("bad_action", 400)
