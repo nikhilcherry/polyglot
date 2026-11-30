@@ -12,7 +12,7 @@ from aiohttp import web
 from .experiments import SILENCE, Experiments, utc
 from .hub import HubError, SerialHub
 from .protocol import validate_code
-from .server_rules import ACTIONS, Rules, public_draft
+from .server_rules import ACTIONS, Rules, healthy, public_draft
 from .server_store import ServerStore, StateError
 from .simhub import SimHub
 
@@ -46,14 +46,16 @@ class Polyglot:
         events.append({"utc": utc(), "kind": kind, "source": self.hub.SOURCE, **fields})
         del events[:-300]
 
-    async def ordered(self, op, **fields):
+    async def ordered(self, op, *, reconcile_rules=False, **fields):
         reply = await self.hub.request(op, **fields)
         await self.hub.wait_consumed(reply.event_cursor, timeout=8)
+        if op == "list" and (reconcile_rules or not healthy(reply)):
+            self.rules.reconcile(reply)
         return reply
 
     async def connect(self):
         await self.hub.start()
-        node = await self.ordered("list")
+        node = await self.ordered("list", reconcile_rules=True)
         new_session = self.connection != self.hub.connection_id
         if new_session:
             self.experiments.invalidate("reconnected")
@@ -68,8 +70,7 @@ class Polyglot:
             self.save()
             await self.ordered("experiment_stop", experiment=orphan)
             self.experiments.exp["stopped"] = True
-            node = await self.ordered("list")
-        self.rules.reconcile(node)
+            await self.ordered("list", reconcile_rules=True)
 
     async def start(self):
         try:
