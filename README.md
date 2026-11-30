@@ -6,7 +6,7 @@ Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips W
 
 ![The simulated 24°C check shows a 48-bit match on attempt three. The earlier mismatch and already-heard attempt remain visible.](docs/evidence/first-press-comparison.png)
 
-The judge gets to see every attempt. Here the third check matched all 48 bits, and the two earlier outcomes remain on screen.
+The third check matched all 48 bits. The earlier mismatch and already-heard signal remain on screen and disqualify this experiment from creating a temperature rule. The call-button ending is still available.
 
 ## Development setup on Linux
 
