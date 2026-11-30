@@ -18,3 +18,5 @@ Record the operator, UTC time, firmware commit, build, board role, remote model 
 Hardware remains NO-GO until the team records and reviews the relevant results. A LoRa ACK indicates delivery; a fresh report from each configured bulb establishes reported state. Neither measures emitted light.
 
 Record minimum heap, largest free block, capture continuation boundaries, loss flag under deliberate stalls, maximum verified-save time, ACK service delay during writes and separate press/release evidence here: __________________.
+
+For each bulb record model, firmware version, local communication setting, whether a request ID is echoed and whether explicit on/off and fresh state readback succeed. Keep all signing and Wi-Fi credentials out of the record. Bulbs that require unsupported signed commands cannot qualify this build.
