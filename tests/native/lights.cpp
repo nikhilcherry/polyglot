@@ -3,6 +3,7 @@
 #include "display/oled_ui_finale.h"
 #include "link/receive_pipeline.h"
 #include "polyglot/messages.h"
+#include "polyglot/wiz_connection.h"
 #include <cassert>
 #include <string>
 
@@ -434,7 +435,33 @@ void localBackup() {
 }
 #endif
 
+void wifiStaysSettled() {
+  WizConnection wifi;
+  WizConnection::Snapshot net{};
+  uint32_t ms = 100;
+  const auto now = [&] { return ms; };
+  wifi.update(1, 2, ms);
+  ms += 1999;
+  assert(!wifi.read(now, false, 0, net));
+  ++ms;
+  assert(wifi.read(now, false, 0, net));
+  const auto pinned = net.generation;
+  // Continuous association for a whole millis() period, including the old settle interval.
+  for (uint32_t time : {UINT32_MAX, 0u, 100u, 2099u}) {
+    ms = time;
+    assert(wifi.read(now, true, pinned, net));
+  }
+  ms = UINT32_MAX - 999;
+  wifi.update(3, 4, ms);
+  ms += 1999;
+  assert(!wifi.read(now, false, 0, net));
+  ++ms;
+  assert(!wifi.read(now, true, pinned, net));
+  assert(wifi.read(now, false, 0, net) && net.ip == 3 && net.subnet == 4);
+}
+
 int main(int argc, char** argv) {
+  wifiStaysSettled();
   vectors(argc, argv);
   checkLimits();
 #ifdef POLYGLOT_ONE_NODE
