@@ -184,4 +184,3 @@ int main() {
   assert(store.boot() && store.highWater()==1023);
   std::cout << "14 snapshot cuts, 8 allocator cuts, 6 corruptions, read failure, reboot and both capacity limits passed\n";
 }
-

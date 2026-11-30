@@ -199,4 +199,3 @@ def test_full_list_and_offline_exact_matcher_overlap(binaries,tmp_path):
         assert p.call("hello")["ok"] and p.call("rule_del",id=1)["ok"]
     assert observe(timings+[560]) == "2 241"
     assert observe(timings+[560,1000,560]) == "0 0"
-
