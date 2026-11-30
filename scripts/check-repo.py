@@ -1,35 +1,73 @@
-"""Check tracked files and local changes without emitting matched secret values."""
+"""Inspect Git objects, the index, and local changes. Report paths only."""
 import os
 from pathlib import Path
 import re
 import subprocess
 
-unsafe_path = re.compile(r"(^|/)(secrets\.h|\.env(?:\.(?!example$).+)?|[^/]+\.(?:elf|bin|pem|key))$", re.I)
+
+unsafe_path = re.compile(
+    r"(^|/)(secrets\.h|\.env(?:\.(?!example$).+)?|[^/]+\.(?:elf|bin|pem|key))$", re.I
+)
 credentials = re.compile(
     rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|"
     rb"\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{24,}|\bgh[pousr]_[A-Za-z0-9]{36,}|"
     rb"(?:wifi_(?:ssid|pass(?:word)?)|api_key|access_token)\s*(?:=|:)\s*[\"'][^\"'\r\n]{3,}[\"']",
     re.I,
 )
-files = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
-flagged = []
-for encoded in files.split(b"\0"):
-    if not encoded:
-        continue
-    path = Path(os.fsdecode(encoded))
-    if unsafe_path.search(path.as_posix()):
-        flagged.append(str(path))
-        continue
-    if path.is_symlink():
-        flagged.append(str(path))
-        continue
-    if not path.is_file():
-        continue
-    contents = path.read_bytes()
-    if b"\0" not in contents and credentials.search(contents):
-        flagged.append(str(path))
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+flagged = set()
+blob_paths = {}
+blocked_objects = set()
+
+
+def check_path(name, oid=None):
+    if unsafe_path.search(name):
+        flagged.add(name)
+        if oid:
+            blocked_objects.add(oid)
+        return False
+    return True
+
+
+# Read path metadata first so prohibited files never need to be opened.
+for record in git("ls-files", "-z", "-s").split(b"\0"):
+    if record:
+        metadata, filename = record.split(b"\t", 1)
+        mode, oid, _stage = metadata.split()
+        name = os.fsdecode(filename)
+        if check_path(name, oid) and mode in (b"100644", b"100755"):
+            blob_paths[oid] = name
+        if mode == b"120000":
+            flagged.add(name)
+
+for record in git("rev-list", "--objects", "HEAD").splitlines():
+    oid, space, filename = record.partition(b" ")
+    if space:
+        name = os.fsdecode(filename)
+        if check_path(name, oid):
+            blob_paths.setdefault(oid, name)
+
+for oid, name in blob_paths.items():
+    if oid not in blocked_objects and git("cat-file", "-t", oid).strip() == b"blob":
+        if credentials.search(git("cat-file", "blob", oid)):
+            flagged.add(name)
+
+for encoded in git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split(b"\0"):
+    if encoded:
+        name = os.fsdecode(encoded)
+        path = Path(name)
+        if not check_path(name):
+            continue
+        if path.is_symlink() or (path.is_file() and credentials.search(path.read_bytes())):
+            flagged.add(name)
+
 if flagged:
-    raise SystemExit("Review these paths for sensitive data or generated firmware:\n" + "\n".join(flagged))
+    raise SystemExit("Review these repository paths:\n" + "\n".join(sorted(flagged)))
 for filename in ("firmware/node/include/secrets.h", "firmware/node/.pio/build/polyglot/firmware.bin"):
     subprocess.run(["git", "check-ignore", "-q", filename], check=True)
-print("Repository path, credential-pattern and firmware ignore checks passed.")
+print("Git history, index, working-tree credential patterns and firmware ignore checks passed.")

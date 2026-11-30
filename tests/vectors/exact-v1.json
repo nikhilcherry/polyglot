@@ -1,0 +1,10 @@
+{
+  "protocol_bits": {
+    "NEC": [32],
+    "SAMSUNG": [32],
+    "LG": [28],
+    "PANASONIC": [48],
+    "SONY": [12, 15, 20]
+  },
+  "invalid_pairs": [["UNKNOWN", 32], ["NEC_LIKE", 32], ["NEC", 64], ["SONY", 32], ["JVC", 16]]
+}
