@@ -129,7 +129,7 @@ bool LoraTransport::verifyDio1() {
 
 Status LoraTransport::startContinuousReceive() {
   dio1Fired = false;
-  rxBusySinceMs_ = 0;
+  rxHeaderActive_ = false;
   rxCheckedAtMs_ = millis();
   const int16_t state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RX_IRQ_FLAGS, RX_DIO1_MASK);
   op_ = Op::Rx;
@@ -159,13 +159,17 @@ bool LoraTransport::receptionInProgress() {
   const uint32_t irq = radio.getIrqFlags();
   if (irq & RADIOLIB_SX126X_IRQ_RX_DONE) return true;
   if (irq & RADIOLIB_SX126X_IRQ_HEADER_VALID) {
-    if (rxBusySinceMs_ == 0) rxBusySinceMs_ = millis() | 1;
-    if (millis() - rxBusySinceMs_ < RX_IN_PROGRESS_MAX_MS) return true;
+    const uint32_t now = millis();
+    if (!rxHeaderActive_) {
+      rxBusySinceMs_ = now;
+      rxHeaderActive_ = true;
+    }
+    if (now - rxBusySinceMs_ < RX_IN_PROGRESS_MAX_MS) return true;
     radio.clearIrqFlags(RADIOLIB_SX126X_IRQ_HEADER_VALID | RADIOLIB_SX126X_IRQ_PREAMBLE_DETECTED);
-    rxBusySinceMs_ = 0;
+    rxHeaderActive_ = false;
     return false;
   }
-  rxBusySinceMs_ = 0;
+  rxHeaderActive_ = false;
   if (irq & RADIOLIB_SX126X_IRQ_PREAMBLE_DETECTED) {
     // Maybe the start of a frame, maybe a false detection. Clear it and report busy once:
     // if it was real, HEADER_VALID will be latched by the next check.
@@ -373,7 +377,7 @@ bool LoraTransport::receive(RxFrame& out) {
   if (afterCad) {
     startContinuousReceive();
   } else {
-    rxBusySinceMs_ = 0;
+    rxHeaderActive_ = false;
     rxCheckedAtMs_ = checkedAtMs;
   }
   return ok;
