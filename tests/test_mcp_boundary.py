@@ -119,6 +119,48 @@ def test_full_stdio_inventory_and_route_mapping():
     asyncio.run(go())
 
 
+@pytest.mark.parametrize(("reason", "public"), [
+    ("25°C was already taught.", "Choose an untaught temperature. This temperature was already taught."),
+    ("The taught temperature range is too wide.", "The taught temperature range is too wide."),
+    ("Two temperatures sent the same signal, so check the labels.",
+     "Two temperatures sent the same signal, so check the labels."),
+    (f"25°C was already taught. {SENSITIVE}", None),
+    ("26°C was already taught.", None),
+])
+def test_abstention_reason_through_http_projection(monkeypatch, reason, public):
+    async def go():
+        solution = {"status": "ABSTAIN", "temperature": 25, "reason": reason, "next_temperature": None}
+
+        async def handler(req):
+            return web.json_response({**ENVELOPE, "solution": solution})
+
+        async with local_http(handler) as url:
+            monkeypatch.setenv("POLYGLOT_URL", url)
+            result = await api._call("experiment_solve", temperature=25)
+            assert result["solution"]["reason"] == (public or
+                "The solver abstained. Review the training captures and the reason on the page.")
+    asyncio.run(go())
+
+
+def test_stopped_without_press_through_status_projections(monkeypatch):
+    async def go():
+        attempt = {"status": "cancelled", "seq": None, "result": None,
+                   "reason": "stopped_before_first_press"}
+        exp = {**EXP, "status": "stopped", "stopped": True,
+               "attempts": {LOCK: [{**attempt, "raw": SENSITIVE}]}}
+
+        async def handler(req):
+            field = "experiment" if req.path == "/api/experiment" else "prediction"
+            return web.json_response({**ENVELOPE, field: exp})
+
+        async with local_http(handler) as url:
+            monkeypatch.setenv("POLYGLOT_URL", url)
+            for field in ("experiment", "prediction"):
+                result = await api._call(field + "_status")
+                assert result[field]["attempts"][LOCK] == [attempt]
+    asyncio.run(go())
+
+
 def test_fail_closed_on_invalid_daemon_response(monkeypatch):
     async def go():
         reply = {}
