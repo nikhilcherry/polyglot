@@ -13,7 +13,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
 import pytest
 
-from polyglot import mcp_server as api, nlrule, safety
+from polyglot import claude_demo, mcp_server as api, nlrule, safety
 
 ROOT = Path(__file__).resolve().parents[1]
 DRAFT = "c" * 32
@@ -110,6 +110,8 @@ def test_full_stdio_inventory_and_route_mapping():
                 ("experiment_solve", {"temperature": "25"}), ("experiment_request_capture", {"temperature": 1.5}),
                 ("experiment_start", {"temperature": 20}), ("approve_rule", {"id": DRAFT}),
                 ("prediction_check", {}), ("raw", {"timings": []}), ("read_file", {"path": "."}),
+                ("Agent", {}), ("Task", {}), ("Skill", {}), ("Bash", {}), ("Read", {}),
+                ("Write", {}), ("Edit", {}), ("WebFetch", {}), ("WebSearch", {}),
             ):
                 error = await client.call_tool(name, args, raise_on_error=False)
                 assert error.is_error, (name, args, error)
@@ -192,8 +194,7 @@ def test_capture_messages_and_reserved_names():
 
 
 def test_launcher_verifies_before_any_user_prompt(tmp_path):
-    # The shim impersonates only the CLI initialization protocol. No installed
-    # Claude binary, model endpoint, system config or credential is used.
+    # Fake only Claude. The launcher checks its wire schema over actual loopback HTTP.
     project = tmp_path / "fixture"
     (project / "scripts").mkdir(parents=True)
     script = project / "scripts/claude-demo.sh"
@@ -204,11 +205,12 @@ def test_launcher_verifies_before_any_user_prompt(tmp_path):
     binary.mkdir()
     fixture = tmp_path / "startup"
     observed = tmp_path / "observed"
+    live_payload = tmp_path / "live-init"
     managed = tmp_path / "enabled-plugin"
     started = tmp_path / "started"
     fake = binary / "claude"
     fake.write_text("#!" + sys.executable + "\n" + r'''
-import json, sys
+import json, os, sys, urllib.request, urllib.error
 from pathlib import Path
 cfg, seen = Path(FIXTURE), Path(OBSERVED)
 if "--version" in sys.argv:
@@ -224,12 +226,48 @@ else:
     Path(STARTED).touch()
     event = json.loads(input())
     assert event["request"]["subtype"] == "initialize"
-    print(cfg.read_text(), flush=True)
-    for line in sys.stdin:
-        seen.write_text(line)
-        print(json.dumps({"type":"result","subtype":"success","is_error":False,"result":"fixture result"}), flush=True)
+    payload = json.loads(cfg.read_text())
+    endpoint = os.environ.get("ANTHROPIC_BASE_URL")
+    def response(subtype, data):
+        return json.dumps({"type": "control_response", "response": {"subtype": "success", "request_id": subtype,
+                          "response": data}})
+    print(response("initialize", {"commands": [], "agents": payload.get("sdk_agents", []),
+                                  "capabilities": []}), flush=True)
+    assert json.loads(input())["request"]["subtype"] == "mcp_status"
+    config = json.loads(sys.argv[sys.argv.index("--mcp-config")+1])["mcpServers"]["polyglot"]
+    server = {"config":config, "name":"polyglot", "transport":"stdio", "source":"dynamic", "scope":"dynamic",
+              "status":"connected", "tools":[{"name":t.split("__")[-1]} for t in payload["names"]]}
+    print(response("mcp_status", {"mcpServers":[server]}), flush=True)
+    assert json.loads(input())["request"] == {"subtype":"get_context_usage", "detail":"summary"}
+    actual = payload["init"] if endpoint else json.loads(Path(LIVE).read_text())
+    context = dict(payload["context"])
+    if not endpoint:
+        context["mcpTools"] = [{**context["mcpTools"][0], "name":t} for t in actual["tools"]]
+    print(response("get_context_usage", context), flush=True)
+    if endpoint:
+        assert os.environ["ANTHROPIC_API_KEY"] == "local-inventory-fixture"
+        assert endpoint.startswith("http://127.0.0.1:")
+        assert json.loads(input())["message"]["content"] == "Inventory fixture."
+        print(json.dumps(actual), flush=True)
+        tools = [{"name": t, "description": "fixture", "input_schema": payload["schemas"].get(t, {})}
+                 for t in payload["wire"]]
+        if payload.get("defer"):
+            tools[0]["defer_loading"] = True
+        req = urllib.request.Request(endpoint + "/v1/messages", json.dumps({"tools":tools}).encode(),
+                                     {"Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(req)
+        except urllib.error.HTTPError as error:
+            assert error.code == 400
+        print(json.dumps({"type":"result","is_error":True}), flush=True)
+    else:
+        assert os.environ["ANTHROPIC_API_KEY"] == "test-only-fake-provider-key"
+        for line in sys.stdin:
+            seen.write_text(line)
+            print(json.dumps(actual), flush=True)
+            print(json.dumps({"type":"result","subtype":"success","is_error":False,"result":"fixture result"}), flush=True)
 '''.replace("FIXTURE", repr(str(fixture))).replace("OBSERVED", repr(str(observed))).replace(
-        "MANAGED", repr(str(managed))).replace("STARTED", repr(str(started))))
+        "MANAGED", repr(str(managed))).replace("STARTED", repr(str(started))).replace("LIVE", repr(str(live_payload))))
     fake.chmod(0o755)
 
     async def go():
@@ -237,24 +275,45 @@ else:
             assert req.path == "/api/signals"
             return web.json_response({**ENVELOPE, "signals": []})
 
-        async def run(url, arg):
-            proc = await asyncio.create_subprocess_exec(str(script), arg, env={
-                "PATH": str(binary) + os.pathsep + os.defpath, "POLYGLOT_URL": url},
+        async def run(url, arg, with_auth=True):
+            env = {"PATH": str(binary) + os.pathsep + os.defpath, "POLYGLOT_URL": url}
+            if with_auth:
+                env["ANTHROPIC_API_KEY"] = "test-only-fake-provider-key"
+            proc = await asyncio.create_subprocess_exec(str(script), arg, env=env,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
             stdout, stderr = await asyncio.wait_for(proc.communicate(), 45)
             return proc.returncode, (stdout + stderr).decode()
 
         async with local_http(handler) as url:
-            code, output = await run(url, "--check")
-            assert code == 0 and "SIMULATED" in output and "UNVERIFIED" in output, output
             init = {"type": "system", "subtype": "init", "agents": [], "skills": [], "hooks": [], "plugins": [],
                     "slash_commands": [], "tools": ["mcp__polyglot__" + row[0] for row in TEST_CASES],
-                    "mcp_servers": [{"name": "polyglot", "status": "connected"}]}
+                    "mcp_servers": [{"name": "polyglot", "status": "connected", "source": "dynamic"}]}
+            async with Client(transport(url)) as client:
+                schemas = {"mcp__polyglot__" + t.name: t.input_schema for t in await client.list_tools()}
+            context = {"agents": [], "memoryFiles": [], "mcpInstructions": [],
+                "messageBreakdown": {"toolCallsByType": [], "attachmentsByType": []},
+                "categories": [{"id": key, "name": name, "kind": kind} for key, name, kind in [
+                    ("system_prompt", "System prompt", "used"), ("mcp_tools", "MCP tools", "used"),
+                    ("autocompact_buffer", "Autocompact buffer", "buffer"), ("free_space", "Free space", "free")]],
+                "mcpTools": [{"name": t, "serverName": "polyglot", "isLoaded": False, "tokens": 12}
+                             for t in init["tools"]]}
+            for change in [
+                {"memoryFiles": ["unexpected"]}, {"mcpInstructions": ["unexpected"]},
+                {"systemTools": ["Agent"]}, {"deferredBuiltinTools": ["Read"]},
+                {"categories": [*context["categories"], {"id": "skills", "name": "Skills", "kind": "used"}]},
+                {"mcpTools": [{**t, "serverName": "other"} for t in context["mcpTools"]]},
+                {"messageBreakdown": {**context["messageBreakdown"], "toolCallTokens": 1}},
+            ]:
+                with pytest.raises(ValueError):
+                    claude_demo.check_context({**context, **change})
+            inventory = {"init": init, "wire": init["tools"], "names": init["tools"],
+                         "schemas": schemas, "context": context}
+            fixture.write_text(json.dumps(inventory))
             managed.touch()
             code, output = await run(url, "A stage sentence")
             assert code and "1 enabled plugin" in output and not started.exists()
             managed.unlink()
-            for payload in [
+            for changed_init in [
                 {**init, "tools": [*init["tools"], "Bash"]},
                 {**init, "mcp_servers": [*init["mcp_servers"], {"name": "other", "status": "connected"}]},
                 {**init, "hooks": ["managed"]},
@@ -262,14 +321,32 @@ else:
                 {k: v for k, v in init.items() if k != "plugins"},
                 {"type": "assistant", "message": {"role": "assistant", "content": json.dumps(init)}},
             ]:
-                fixture.write_text(json.dumps(payload))
+                fixture.write_text(json.dumps({**inventory, "init": changed_init}))
                 code, output = await run(url, "A stage sentence")
                 assert code and "UNVERIFIED" in output and not observed.exists()
-            if not Path("/etc/claude-code").exists():
-                fixture.write_text(json.dumps(init))
+            for changed in [
+                {**inventory, "wire": [*init["tools"], "Agent"]},
+                {**inventory, "wire": init["tools"][:-1]},
+                {**inventory, "wire": [*init["tools"][:-1], init["tools"][0]]},
+                {**inventory, "sdk_agents": [{"name": "unknown", "description": "fixture"}]},
+                {**inventory, "schemas": {**schemas, init["tools"][0]: {"type": "any"}}},
+                {**inventory, "defer": True},
+                {**inventory, "context": {**context, "agents": [{"agentType": "Explore"}]}},
+                {**inventory, "init": {**init, "capabilities": ["unknown"]}},
+            ]:
+                fixture.write_text(json.dumps(changed))
                 code, output = await run(url, "A stage sentence")
-                assert code == 0 and "fixture result" in output
-                assert json.loads(observed.read_text())["message"]["content"] == "A stage sentence"
+                assert code and not observed.exists()
+            fixture.write_text(json.dumps(inventory))
+            code, output = await run(url, "A stage sentence", with_auth=False)
+            assert code and "Stage sentence withheld" in output and not observed.exists()
+            live_payload.write_text(json.dumps({**init, "tools": [*init["tools"], "Read"]}))
+            code, output = await run(url, "A stage sentence")
+            assert code and "UNVERIFIED" in output and not observed.exists()
+            live_payload.write_text(json.dumps(init))
+            code, output = await run(url, "A stage sentence")
+            assert code == 0 and "fixture result" in output
+            assert json.loads(observed.read_text())["message"]["content"] == "A stage sentence"
         # Same port after the loopback daemon has shut down.
         code, output = await run(url, "--check")
         assert code and "Polyglot unavailable" in output
