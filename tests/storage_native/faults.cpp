@@ -9,7 +9,7 @@
 
 using namespace polyglot;
 
-class Flash final : public StoreFlash {
+class Flash : public StoreFlash {
  public:
   std::array<uint8_t,SIZE> bytes;
   int step = -1, cut = 0;
@@ -89,6 +89,40 @@ void checkFences(Store& store) {
   assert(!capture.experimentActive() && strstr(api.reply(),"\"capture_loss\":true"));
 }
 
+void checkFenceDuringFlashRead() {
+  Edges edges;
+  struct DelayedRead final : Flash {
+    explicit DelayedRead(Edges& source) : source(source) {}
+    bool read(size_t o, void* value, size_t n) override {
+      if (newEdgeOnRead) source.idle = false;
+      return Flash::read(o, value, n);
+    }
+    Edges& source;
+    bool newEdgeOnRead = false;
+  } flash(edges);
+  flash.noCuts();
+  Store store(flash, 2);
+  assert(store.provision(42));
+  CaptureEngine capture(edges);
+  capture.begin(0, true);
+  TestServices services;
+  SerialApi api(store, capture, services, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+  auto send = [&](unsigned req, const char* op) {
+    std::string line = "{\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"req\":" +
+        std::to_string(req) + ",\"op\":\"" + op + "\"}\n";
+    for (char c : line) api.feed(c, 100000);
+  };
+  send(1, "hello");
+  api.consumeReply();
+  flash.newEdgeOnRead = true;
+  send(2, "list");
+  assert(!edges.idle);
+  // The receiver was idle when the supplied 100 ms timestamp was sampled.
+  // An edge arriving during persisted readback belongs after that snapshot.
+  assert(strstr(api.reply(), "\"now_ms\":100,\"receiver_idle\":true"));
+  assert(!capture.fence(101000).receiverIdle);
+}
+
 void checkDeferredWrite() {
   struct Worker final : StoreExecutor {
     StoreMutation change{StoreMutation::Clear};
@@ -136,6 +170,7 @@ void checkDeferredWrite() {
 }
 
 int main() {
+  checkFenceDuringFlashRead();
   checkDeferredWrite();
   Flash base;
   base.noCuts();
