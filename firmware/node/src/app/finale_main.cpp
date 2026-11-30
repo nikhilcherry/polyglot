@@ -74,7 +74,7 @@ class Node final : public LightServices, public SerialServices, public StoreExec
     const uint32_t now = millis();
     if (enrolled()) {
       if (blank_ && wizInstallationEpoch()) provision(now);
-      radio_.tick(now);
+      radio_.tick();
       if (role_ == 'A') pollReceiver();
     }
     if (oled_ && now - rendered_ >= 250) {

@@ -1,6 +1,7 @@
 // Linux software-in-the-loop fixture. U carries unmodified USB bytes and P carries
 // a human's simulated GPIO waveform. Each input advances the virtual board clocks.
 // Only this test executable understands the envelope. Its IP is fixed to loopback.
+#include "app/finale_radio.h"
 #include "app/finale_usb.h"
 #include "common/sim_medium.h"
 #include "link/receive_pipeline.h"
@@ -90,15 +91,7 @@ class Board final : public LightServices {
   void progress(const LightProgress& e) override { if (lines) lines->progress(e); }
 
   void tick(uint32_t ms) {
-    transport::RxFrame frame;
-    while (radio.receive(frame)) {
-      protocol::Packet p;
-      auto r = receiver.process(frame.data, frame.length, frame.receivedAtMs, p);
-      if (r.outcome == link::RxOutcome::Accepted) link.onPacket(p, frame.quality, frame.receivedAtMs);
-      else if (r.seqVerdict == link::SeqVerdict::Duplicate) link.onDuplicate(p, frame.quality, frame.receivedAtMs);
-    }
-    app.tick(ms);
-    link.tick(ms);
+    finale::pumpRadio(radio, receiver, link, app, [ms]() { return ms; });
   }
 
   FileFlash flash;
