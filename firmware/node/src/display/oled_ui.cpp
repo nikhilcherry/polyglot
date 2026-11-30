@@ -150,6 +150,17 @@ void render(const StatusView& v) {
   nextPage = 0;
 }
 
+#ifdef POLYGLOT_FINALE
+void renderFinale(const FinaleView& view) {
+  if (!present || nextPage < PAGES) return; // finish all eight pages before redrawing
+  const auto lines = finaleLines(view);
+  oled.clearBuffer();
+  oled.setFont(u8g2_font_5x8_tf);
+  for (uint8_t row = 0; row < 8; ++row) drawLine(row, lines.row[row]);
+  nextPage = 0;
+}
+#endif
+
 void renderField(const field::FieldLines& l) {
   if (!present) return;
   oled.clearBuffer();

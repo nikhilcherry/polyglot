@@ -40,6 +40,7 @@ uint32_t get32(const uint8_t* p) {
 
 bool isKnownMessageType(uint8_t raw) {
   switch (static_cast<MessageType>(raw)) {
+    case MessageType::Polyglot:
     case MessageType::Ack:
     case MessageType::Ping:
     case MessageType::Pong:
@@ -50,11 +51,12 @@ bool isKnownMessageType(uint8_t raw) {
 }
 
 uint8_t allowedFlags(MessageType type) {
-  return type == MessageType::Text ? FLAG_ACK_REQUESTED : 0;
+  return (type == MessageType::Text || type == MessageType::Polyglot) ? FLAG_ACK_REQUESTED : 0;
 }
 
 const char* messageTypeName(MessageType type) {
   switch (type) {
+    case MessageType::Polyglot: return "POLYGLOT";
     case MessageType::Ack:  return "ACK";
     case MessageType::Ping: return "PING";
     case MessageType::Pong: return "PONG";

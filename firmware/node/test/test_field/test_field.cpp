@@ -235,6 +235,10 @@ void test_frame_sizes_match_the_budget_tables() {
   TEST_ASSERT_EQUAL_UINT32(18, frameBytes(protocol::MessageType::Ping, 0));
   TEST_ASSERT_EQUAL_UINT32(30, frameBytes(protocol::MessageType::Pong, 0));
   TEST_ASSERT_EQUAL_UINT32(26, frameBytes(protocol::MessageType::Ack, 0));
+  TEST_ASSERT_EQUAL_UINT32(31, frameBytes(protocol::MessageType::Polyglot, 13));
+  TEST_ASSERT_EQUAL_UINT32(33, frameBytes(protocol::MessageType::Polyglot, 15));
+  TEST_ASSERT_EQUAL_UINT32(71936, calcAirtimeUs(protocol::MessageType::Polyglot, 13));
+  TEST_ASSERT_EQUAL_UINT32(71936, calcAirtimeUs(protocol::MessageType::Polyglot, 15));
   TEST_ASSERT_EQUAL_UINT32(18 + 10, frameBytes(protocol::MessageType::Text, 10));
   TEST_ASSERT_EQUAL_UINT32(64, frameBytes(protocol::MessageType::Text, 500));  // clamped to the packet limit
   TEST_ASSERT_TRUE(calcAirtimeUs(protocol::MessageType::Text, 46) > calcAirtimeUs(protocol::MessageType::Ping, 0));

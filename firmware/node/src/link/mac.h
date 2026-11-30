@@ -86,6 +86,8 @@ struct MacStats {
 class MacListener {
  public:
   virtual ~MacListener() = default;
+  virtual void onStarted(const TxEntry&, uint32_t) {}
+  virtual void onAckMatched(const TxEntry&, uint32_t) {}
   // After every completed transmission (e.attempts tells first vs retry).
   virtual void onTransmitted(const TxEntry& e, uint32_t nowMs) = 0;
   // A reliable frame was acknowledged.
@@ -106,13 +108,16 @@ class Mac {
   // Queues a frame. Type, flags and payload come from `packet`; sender, seq and timestamp
   // are filled in at the first transmission. `delayMs` sets the earliest start.
   TxQueue::Admit enqueue(TxClass cls, const protocol::Packet& packet, uint32_t nowMs,
-                         uint32_t delayMs = 0, uint16_t supersedeKey = 0);
+                         uint32_t delayMs = 0, uint16_t supersedeKey = 0, uint16_t* handle = nullptr,
+                         uint32_t ackPeer = 0, uint64_t ackForFire = 0);
 
   // Advances the state machine. Call often; it never blocks.
   void tick(uint32_t nowMs);
 
   // An ACK for one of our frames arrived. True if it confirmed a pending reliable frame.
-  bool onAck(uint16_t ackedSeq, uint32_t nowMs);
+  bool onAck(uint16_t ackedSeq, uint32_t nowMs, uint32_t sender = 0);
+  void cancel(uint16_t handle);
+  bool outstanding(uint16_t handle) const;
 
   MacState state() const { return state_; }
   uint16_t nextSeq() const { return seq_; }

@@ -1,4 +1,5 @@
 #include "receive_pipeline.h"
+#include "protocol/polyglot_payload.h"
 
 namespace drivelink::link {
 
@@ -29,6 +30,18 @@ RxResult ReceivePipeline::process(const uint8_t* frame, size_t length, uint32_t 
     return r;
   }
 
+  // These messages have their own durable identity. An old DriveLink sequence
+  // may be reused after reboot. Keep malformed traffic out of both filters.
+  if (packet.header.type == protocol::MessageType::Polyglot) {
+    protocol::lights::Message m;
+    if (!protocol::lights::decode(packet, ownNodeId_, m)) {
+      r.outcome = RxOutcome::Rejected;
+      return r;
+    }
+    r.outcome = RxOutcome::Accepted;
+    stats_.accepted++;
+    return r;
+  }
   r.seqVerdict =
       filter_.check(packet.header.senderId, packet.header.seq, packet.header.timestampMs, nowMs);
   switch (r.seqVerdict) {

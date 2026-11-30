@@ -42,7 +42,7 @@ constexpr size_t MAX_PACKET_SIZE = PACKET_OVERHEAD + MAX_PAYLOAD;  // 64 bytes
 constexpr uint8_t FLAG_ACK_REQUESTED = 0x01;
 
 // Flags a given message type may carry. Anything else is rejected (ReservedFlags):
-// only TEXT may request an ACK today, and an ACK is never itself acknowledged.
+// only TEXT and a valid Polyglot FIRE may request an ACK, and an ACK is never itself acknowledged.
 uint8_t allowedFlags(MessageType type);
 
 struct Header {

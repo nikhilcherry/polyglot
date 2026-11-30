@@ -55,9 +55,9 @@ extern const char* const FT_COLUMNS;  // the text after "FH,"
 size_t formatFtHeader(char* buf, size_t n);
 size_t formatEvent(char* buf, size_t n, const PktEvent& e);
 
-// Datasheet time on air of one DriveLink frame of this type (TEXT: payload length needed).
-uint32_t frameBytes(protocol::MessageType type, size_t textLength);
-uint32_t calcAirtimeUs(protocol::MessageType type, size_t textLength);
+// Datasheet time on air of one DriveLink frame of this type (TEXT and Polyglot need the payload length).
+uint32_t frameBytes(protocol::MessageType type, size_t payloadLength);
+uint32_t calcAirtimeUs(protocol::MessageType type, size_t payloadLength);
 
 struct Summary {
   uint32_t atMs = 0;

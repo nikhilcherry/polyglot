@@ -5,6 +5,9 @@
 #include <stdint.h>
 
 #include "field/field_format.h"
+#ifdef POLYGLOT_FINALE
+#include "display/oled_ui_finale.h"
+#endif
 
 namespace drivelink::display {
 
