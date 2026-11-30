@@ -11,12 +11,12 @@ export PLATFORMIO_SETTING_ENABLE_TELEMETRY=no
 python="$root/.venv-finale/bin/python"
 pio="$root/.venv-pio/bin/pio"
 out=$(mktemp -d -t polyglot-check-XXXXXXXX)
-checks=('environment' 'original experiment' 'Python and host integration' 'DriveLink native suites' 'finale synthetic benchmarks' 'two-node firmware' 'one-node firmware' 'configured two-node compile' 'radio settings and repository hygiene')
+checks=('environment' 'original experiment' 'Python and host integration' 'DriveLink native suites' 'public and sealed synthetic benchmarks' 'two-node firmware' 'one-node firmware' 'configured two-node compile' 'radio settings and repository hygiene')
 index=0
 trap 'rc=$?; if (( rc )); then printf "FAILED: %s (exit %d)\n" "${checks[index]}" "$rc" >&2; for (( j=index+1; j<${#checks[@]}; j++ )); do printf "NOT RUN: %s\n" "${checks[j]}" >&2; done; fi; printf "Check artifacts: %s\n" "$out"' EXIT
 step() { index=$1; printf '\nChecking %s\n' "${checks[index]}"; }
 step 0
-for tool in git flock g++ sha256sum; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
+for tool in git flock g++ sha256sum cmp; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
 for tool in "$python" "$pio"; do [[ -x "$tool" ]] || { echo "Missing executable: $tool"; exit 1; }; done
 # This gate builds the public configuration. A human's private board header
 # belongs only in their installation build, never in a verification artifact.
@@ -76,6 +76,8 @@ if observed:
     raise SystemExit(f"Missing published encoder rows: {len(observed)}")
 print("Published per-encoder counts match the measured run.")
 PUBLISHED
+flock /tmp/polyglot-pio.lock "$python" scripts/check-sealed.py --output "$out/sealed-report.json"
+cmp "$out/sealed-report.json" docs/evidence/sealed-predictions.json
 step 5
 flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -e polyglot -j 2 | tee "$out/two-node-build.txt"
 step 6

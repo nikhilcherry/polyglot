@@ -6,7 +6,7 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 |---|---|---|
 | Original hub, parser and approval | SIMULATED | Six baseline tests at be44fe2 |
 | Original prediction experiment | LOCAL TEST | Baseline at 22900bf. The 12% noise case produced eleven wrong answers |
-| Finale solver, framing and table generation | LOCAL TEST | Solver ae0e8d3, native matcher c37660e and benchmark 2ba4f03. Across 14 conditions the solver gave 928 correct predictions and 4,952 abstentions. All observed wrong-answer counts were zero. Sealed final check pending |
+| Finale solver, framing and table generation | LOCAL TEST | Solver ae0e8d3, native matcher c37660e and benchmark 2ba4f03. Across 14 conditions the solver gave 928 correct predictions and 4,952 abstentions. All observed wrong-answer counts were zero. Sealed first run at e0769d6 gave 82 right, zero wrong and 14 abstentions |
 | Receive-only capture, press gate, USB fencing | LOCAL TEST | Native capture c37660e, line serialization b2090d6. The simulated Sony press now goes through the firmware decoder at bca5846 |
 | Two persistent nodes, independent exact-call backup and fault injection | SIMULATED | Hub c4edc99, server fd60211, verified saves e3d1438 |
 | Experiment history, locks, attempt ownership, rule approval and reconciliation | SIMULATED | Twelve server integration tests at fd60211. The lead reran them after merging |
@@ -16,7 +16,7 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 | Two-node and one-node application images | COMPILED | Public configuration at the board integration checkpoint described in BUILD_LOG |
 | Four-step stage page and repeated demo flows | SIMULATED | f756fdc browser verification at three viewports, 2ba4f03 ten clean HTTP runs for each demo |
 | Restricted MCP and stage sentences | LOCAL TEST | 3347ef7 for MCP and offline sentences. At 3f8c298 the installed Claude client exposed exactly thirteen callable tools. The active model context and outbound schemas were verified with a loopback endpoint. Ten live provider sessions remain UNVERIFIED |
-| Recording importer, frozen synthetic benchmarks and negative controls | LOCAL TEST | 2ba4f03, 14 benchmark conditions and 149 negative controls. Real recording NOT DONE. Final sealed check pending |
+| Recording importer, frozen synthetic benchmarks and negative controls | LOCAL TEST | 2ba4f03, 14 benchmark conditions and 149 negative controls. Real recording NOT DONE. Final sealed check at e0769d6 returned 82 right and 14 abstentions |
 | Final clean-copy check and human bench | NOT BUILT | Final review and human measurements pending |
 
 Each checkpoint records its subject or its preceding input commit. Resolve the exact checkpoint commit with git log. A document never needs to contain its own commit hash.

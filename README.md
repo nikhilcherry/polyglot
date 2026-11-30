@@ -60,7 +60,7 @@ To run both Linux integration tests, use the command below. The tests start thei
 
 ## Evidence and limits
 
-The original experiment uses synthetic encoder outputs. At 4% jitter, with 18, 21 and 28°C taught, it gave 304 correct intermediate predictions, zero wrong answers and 144 abstentions. At 12% jitter with five temperatures taught, it gave eleven wrong answers. The finale evaluation returned 928 correct, zero wrong and 4,952 abstentions across 14 conditions. At 8% and 12% noise it abstained on every available target. [Synthetic results and per-encoder counts](docs/PREDICTION_RESULTS.md)
+The original experiment uses synthetic encoder outputs. At 4% jitter, with 18, 21 and 28°C taught, it gave 304 correct intermediate predictions, zero wrong answers and 144 abstentions. At 12% jitter with five temperatures taught, it gave eleven wrong answers. The finale evaluation returned 928 correct, zero wrong and 4,952 abstentions across 14 conditions. At 8% and 12% noise it abstained on every available target. On a separately sealed synthetic corpus opened after the code freeze, it predicted 82 of 96 targets exactly, gave no wrong answers and abstained on 14. [Synthetic results and per-encoder counts](docs/PREDICTION_RESULTS.md)
 
 No real AC recording was supplied for this build. Real testing follows the [recording guide](docs/RECORDING_GUIDE.md).
 
