@@ -6,7 +6,7 @@ Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips W
 
 ## Development setup on Linux
 
-Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). The browser test needs Chrome or Chromium on PATH. Set POLYGLOT_CHROME to its executable path if needed. Run the commands in the repository root. The first dependency installation and firmware build require internet access.
+Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). The browser test needs Chrome or Chromium on PATH. Set POLYGLOT_CHROME to its executable path if needed. The full verification suite also checks the `claude` executable on PATH, pinned to Claude Code 2.1.332. The simulator and offline parser run without Claude or provider credentials. Run the commands in the repository root. The first dependency installation and firmware build require internet access.
 
 ```bash
 uv venv --python python3.12 .venv-finale
@@ -42,7 +42,7 @@ For the independent backup, select **Call-button backup**, stop any open experim
 scripts/check.sh
 ```
 
-This runs the original and finale prediction benchmarks, Python and native checks, browser rehearsals, DriveLink suites and firmware builds. It prints the output directory and exits on a failed local check. Human hardware results and live Claude availability are separate. For a local check of the actual thirteen MCP tools, run `scripts/claude-demo.sh --check` in a second terminal while the simulator is up. The installed Claude 2.1.332 registry reported four enabled plugins, so the stage page uses **Offline parser, no AI** on this setup.
+This runs the original and finale prediction benchmarks, Python and native checks, browser rehearsals, DriveLink suites and firmware builds. It prints the output directory and exits on a failed local check. Human hardware results and live Claude availability are separate. With the simulator running, `scripts/claude-demo.sh --check` checks the actual Claude client against a local endpoint that performs no inference. Its active context and outbound request must expose exactly the thirteen Polyglot tools. The ten live provider sessions remain **UNVERIFIED** because the isolated launcher has no provider credential on this machine. The stage page supports both sentences through **Offline parser, no AI**.
 
 ## What the laptop can demonstrate
 

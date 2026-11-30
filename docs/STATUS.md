@@ -15,7 +15,7 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 | Three-bulb WiZ adapter | LOCAL TEST | 5fc021b, 29 loopback cases including delayed replies, missing bulbs and cancellation |
 | Two-node and one-node application images | COMPILED | Public configuration at the board integration checkpoint described in BUILD_LOG |
 | Four-step stage page and repeated demo flows | SIMULATED | f756fdc browser verification at three viewports, 2ba4f03 ten clean HTTP runs for each demo |
-| Restricted MCP and stage sentences | LOCAL TEST | 3347ef7, 20 passing tests. Live Claude inventory UNVERIFIED on this host |
+| Restricted MCP and stage sentences | LOCAL TEST | 3347ef7 for MCP and offline sentences. At 3f8c298 the installed Claude client exposed exactly thirteen callable tools. The active model context and outbound schemas were verified with a loopback endpoint. Ten live provider sessions remain UNVERIFIED |
 | Recording importer, frozen synthetic benchmarks and negative controls | LOCAL TEST | 2ba4f03, 14 benchmark conditions and 149 negative controls. Real recording NOT DONE. Final sealed check pending |
 | Final clean-copy check and human bench | NOT BUILT | Final review and human measurements pending |
 
