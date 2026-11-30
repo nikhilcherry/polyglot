@@ -63,10 +63,21 @@ class Solution(BaseModel):
 
     @field_validator("reason")
     @classmethod
-    def public_reason(cls, value):
+    def public_reason(cls, value, info):
         # Give actionable advice without relaying free-form upstream errors.
         if value is None:
             return None
+        if value == f"{info.data.get('temperature')}°C was already taught.":
+            return "Choose an untaught temperature. This temperature was already taught."
+        if value in {
+            "The taught temperature range is too wide.",
+            "Two temperatures sent the same signal, so check the labels.",
+            "The predicted signal matches a taught temperature.",
+            "Two captures were too close together to be separate presses.",
+            "No supported number pattern fits the taught temperatures. Check the labels.",
+            "Some changing bits have no supported explanation. Check the labels and that only the temperature changed.",
+        }:
+            return value
         for prefix, public in (
             ("Teach at least three", "Teach at least three different temperatures."),
             ("More than one supported explanation", "The explanations predict different signals."),
@@ -75,6 +86,7 @@ class Solution(BaseModel):
             ("The captures are noisy", "The captures are noisy or unsupported."),
             ("Each temperature needs", "Each temperature needs two separate confirmed presses."),
             ("The search limit", "The solver could not finish the complete search."),
+            ("The component limit", "The solver could not finish the complete search."),
             ("The time limit", "The solver could not finish the complete search."),
             ("Search time limit", "The solver could not finish the complete search."),
             ("Prediction worker unavailable", "The prediction worker is unavailable."),
@@ -96,13 +108,20 @@ class Attempt(BaseModel):
     seq: int | None
 
 
+class CancelledAttempt(BaseModel):
+    status: Literal["cancelled"]
+    result: None
+    seq: None
+    reason: Literal["stopped_before_first_press"]
+
+
 class Prediction(BaseModel):
     id: Id
     status: Literal["starting", "running", "invalid", "stopped"]
     lock: Lock | None
     locks: list[Lock]
     solution: Solution | None
-    attempts: dict[Hash, list[Attempt]]
+    attempts: dict[Hash, list[Attempt | CancelledAttempt]]
 
 
 class Heard(BaseModel):
