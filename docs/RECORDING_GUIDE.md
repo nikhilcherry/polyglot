@@ -15,3 +15,15 @@ Reserve 18, 21 and 28 for teaching. Reserve 19, 20 and 22–27 for scoring. Free
 For Sony digits, record two separate presses for 1–9 and keep the repeats inside each press together. Mark ambiguous repeat boundaries. Teach 1, 2, 4 and 9 and score 3 and 5–8. Keep this result separate from AC results.
 
 Collection sessions expose held-out answers to the recorder. Run live prediction in a separate continuous experiment. During that demo the allowed claim is “not heard by Node A during this experiment.” An AC remote passes collection only if both recordings match at every temperature and all held-out answers are exact. Recommend prediction with two passing remotes and no wrong answers. A single passing remote leaves no backup remote. With no recordings, the demo choice is UNDECIDED.
+
+## Score a collection
+
+Name the CSV `manifest.csv`. For an AC remote use the button labels `temperature`, `mode`, `fan` and `power_off`. Fill in mode, fan, power and the other settings for each capture. For a Sony remote put the digit in the button column and leave temperature empty. Use distinct relative .txt or .log paths for the individual presses.
+
+Run this command after a human collects the files. Choose a report path outside the collection.
+
+```bash
+.venv-finale/bin/python -m polyglot.predict.evaluate recordings ~/Projects/whackiest-2026/recordings --output /tmp/polyglot-recordings.json
+```
+
+The evaluator creates manifest.freeze.json beside the input CSV before solving. It checks the immutable source hashes and split on subsequent runs. A change to a source or solver requires a new collection. A clean AC prediction score and ignored power-off, mode and fan controls are separate checks in the report. Empty input yields NOT DONE and leaves the demo choice UNDECIDED.

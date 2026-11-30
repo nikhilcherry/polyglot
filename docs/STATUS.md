@@ -14,9 +14,9 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 | Correlated LoRa transactions and status screens | LOCAL TEST | d4965ee on the native virtual channel |
 | Three-bulb WiZ adapter | LOCAL TEST | 5fc021b, 29 loopback cases including delayed replies, missing bulbs and cancellation |
 | Two-node and one-node application images | COMPILED | Public configuration at the board integration checkpoint described in BUILD_LOG |
-| Four-step stage page and repeated user interface demonstrations | NOT BUILT | The server-side flows are exercised. The new page is pending |
+| Four-step stage page and repeated demo flows | SIMULATED | f756fdc browser verification at three viewports, 2ba4f03 ten clean HTTP runs for each demo |
 | Restricted MCP and stage sentences | LOCAL TEST | 3347ef7, 20 passing tests. Live Claude inventory UNVERIFIED on this host |
-| Recording importer and sealed evaluation | NOT BUILT | Real recording NOT DONE. No recording supplied |
+| Recording importer, frozen synthetic benchmarks and negative controls | LOCAL TEST | 2ba4f03, 14 benchmark conditions and 149 negative controls. Real recording NOT DONE. Final sealed check pending |
 | Final clean-copy check and human bench | NOT BUILT | Final review and human measurements pending |
 
 Each checkpoint records its subject or its preceding input commit. Resolve the exact checkpoint commit with git log. A document never needs to contain its own commit hash.
@@ -58,3 +58,5 @@ The board composition commit is df1f509. Read-only access to archived attempts i
 Group 2 complete. MCP and the offline parser are LOCAL TEST at 3347ef7. Twenty stdio, typed-route, parser and launcher tests passed after the last merge. With the actual merged daemon running on loopback, the lead also ran the launcher health check. The thirteen-tool server responded and the installed Claude CLI registry reported four enabled plugins. No live model session started. Live Claude inventory and the ten live stage-sentence sessions remain UNVERIFIED.
 
 The next Group 3 builders are /root/web and /root/recordings for the page, evaluation and repeatable stage checks. The existing feature table will be reconciled with their evidence at the next checkpoint.
+
+Group 3 finished. /root/web produced the keyboard-operated projector and mobile UI at f756fdc; /root/recordings produced recording import, the synthetic evaluation and two ten-run rehearsals at 2ba4f03. Agent count 16 including the six initial Claude workflows. The lead reran the merged browser/history tests (2 passed) and recording/stage tests (25 passed). No observed wrong synthetic predictions. The comparison by noise and encoder is in PREDICTION_RESULTS.md. The live simulator is available on the laptop at port 8770.

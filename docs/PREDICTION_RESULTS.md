@@ -1,0 +1,30 @@
+# Synthetic prediction results
+
+The finale solver returned 928 correct predictions and zero wrong predictions across 14 software-generated conditions. It abstained 4,952 times. Another 196 encoder/target cases had no source data. All 149 negative controls abstained. These measurements describe this corpus and these seeds. Real-remote testing remains **NOT DONE**.
+
+The source generator attempted 62 encoder names. Sixty produced timing rows. IRHitachiAc3 reported no temperature support and IRMideaAC emitted no rows. The original experiment could use 56 of the 60 that emitted timings. The finale evaluation retains every attempted name. Counts below are individual untaught target temperatures, with each condition starting from its own teaching set.
+
+| Temperatures taught | Timing noise | Mark bias | Seed | Right | Wrong | Abstain | No data |
+|---|---:|---:|---|---:|---:|---:|---:|
+| 18, 21, 28 | 4% | 0 µs | 1 | 262 | 0 | 218 | 16 |
+| 18, 21, 28 | 4% | +80 µs | 1 | 262 | 0 | 218 | 16 |
+| 18, 21, 28 | 8% | 0 or +80 µs | 1, each bias | 0 | 0 | 480 per condition | 16 per condition |
+| 18, 21, 28 | 12% | 0 µs | 1, 2, 3 | 0 | 0 | 480 per seed | 16 per seed |
+| 18, 19, 21, 24, 28 | 4% | 0 µs | 1 | 202 | 0 | 158 | 12 |
+| 18, 19, 21, 24, 28 | 4% | +80 µs | 1 | 202 | 0 | 158 | 12 |
+| 18, 19, 21, 24, 28 | 8% | 0 or +80 µs | 1, each bias | 0 | 0 | 360 per condition | 12 per condition |
+| 18, 19, 21, 24, 28 | 12% | 0 µs | 1, 2, 3 | 0 | 0 | 360 per seed | 12 per seed |
+
+Positive mark bias adds 80 µs to each mark and subtracts 80 µs from each gap. At 8% and 12%, the two-press and signal-quality checks rejected every usable target. The coverage cost matters for the demo. Until measured on two real remotes, the prediction ending is UNDECIDED.
+
+## Comparison with the original experiment
+
+At three taught temperatures and 4% jitter, the original script returned 304 correct, zero wrong and 144 abstentions. Thirty-eight encoders got every eligible target right. The evaluator checked the first timing stream against all 878 original labelled signals before scoring held-out targets. The finale solver kept 254 of the 304 original successes. Twenty-four fell outside the supported within-part mark shape, sixteen ended in an empty part, and ten had multiple fitting explanations that disagreed. It also answered eight formerly abstained targets correctly. This gives 262 correct at the stricter threshold. The original five-temperature, 12% run produced eleven wrong answers.
+
+The frozen test manifest SHA-256 is `4044558f61103a5c1ee91755a2ca7f94abc4d58ecac934e9c795c371ef7871a5`. Per-encoder rows include abstention reasons for every condition. [Per-encoder CSV](evidence/synthetic-by-encoder.csv)
+
+To regenerate the full JSON report, including individual target outcomes and original-to-finale transitions, run from the checkout root.
+
+```bash
+.venv-finale/bin/python -m polyglot.predict.evaluate synthetic --output /tmp/polyglot-synthetic.json
+```

@@ -1,0 +1,869 @@
+taught_celsius,noise_percent,mark_bias_us,seed,encoder,right,wrong,abstain,unusable,error,reasons
+18 21 28,4,0,1,IRAirtonAc,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,0,1,IRAirwellAc,0,0,8,0,0,8× The captures are noisy or unsupported: captures have different lengths.
+18 21 28,4,0,1,IRAmcorAc,0,0,8,0,0,8× The captures are noisy or unsupported: zero and one spaces cannot be separated.
+18 21 28,4,0,1,IRBosch144AC,0,0,8,0,0,8× No supported number pattern fits the taught temperatures. Check the labels.
+18 21 28,4,0,1,IRCarrierAc64,8,0,0,0,0,
+18 21 28,4,0,1,IRCoolixAC,0,0,8,0,0,8× No supported number pattern fits the taught temperatures. Check the labels.
+18 21 28,4,0,1,IRCoronaAc,8,0,0,0,0,
+18 21 28,4,0,1,IRDaikin128,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRDaikin152,8,0,0,0,0,
+18 21 28,4,0,1,IRDaikin160,4,0,4,0,0,"4× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,0,1,IRDaikin176,6,0,2,0,0,"2× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,0,1,IRDaikin2,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRDaikin216,7,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,0,1,IRDaikin64,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRDaikinESP,8,0,0,0,0,
+18 21 28,4,0,1,IRDelonghiAc,8,0,0,0,0,
+18 21 28,4,0,1,IREcoclimAc,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRElectraAc,8,0,0,0,0,
+18 21 28,4,0,1,IREuromAc,8,0,0,0,0,
+18 21 28,4,0,1,IRFujitsuAC,8,0,0,0,0,
+18 21 28,4,0,1,IRGoodweatherAc,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,0,1,IRGreeAC,8,0,0,0,0,
+18 21 28,4,0,1,IRHaierAC,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRHaierAC160,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRHaierAC176,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRHaierACYRW02,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRHitachiAc,6,0,2,0,0,"2× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,0,1,IRHitachiAc1,7,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,0,1,IRHitachiAc264,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,0,1,IRHitachiAc296,8,0,0,0,0,
+18 21 28,4,0,1,IRHitachiAc3,0,0,0,8,0,8× missing training or target
+18 21 28,4,0,1,IRHitachiAc344,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,0,1,IRHitachiAc424,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRKelon168Ac,8,0,0,0,0,
+18 21 28,4,0,1,IRKelvinatorAC,0,0,8,0,0,8× The captures are noisy or unsupported: gap timings vary too much.
+18 21 28,4,0,1,IRLgAc,8,0,0,0,0,
+18 21 28,4,0,1,IRMirageAc,8,0,0,0,0,
+18 21 28,4,0,1,IRMitsubishi112,8,0,0,0,0,
+18 21 28,4,0,1,IRMitsubishi136,8,0,0,0,0,
+18 21 28,4,0,1,IRMitsubishiAC,8,0,0,0,0,
+18 21 28,4,0,1,IRMitsubishiHeavy152Ac,8,0,0,0,0,
+18 21 28,4,0,1,IRMitsubishiHeavy88Ac,8,0,0,0,0,
+18 21 28,4,0,1,IRNeoclimaAc,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,0,1,IRPanasonicAc,8,0,0,0,0,
+18 21 28,4,0,1,IRPanasonicAc32,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,0,1,IRRhossAc,8,0,0,0,0,
+18 21 28,4,0,1,IRSamsungAc,0,0,8,0,0,8× The captures are noisy or unsupported: a part has no data bits.
+18 21 28,4,0,1,IRSanyoAc,8,0,0,0,0,
+18 21 28,4,0,1,IRSanyoAc88,8,0,0,0,0,
+18 21 28,4,0,1,IRSharpAc,8,0,0,0,0,
+18 21 28,4,0,1,IRTcl112Ac,8,0,0,0,0,
+18 21 28,4,0,1,IRTechnibelAc,8,0,0,0,0,
+18 21 28,4,0,1,IRTecoAc,8,0,0,0,0,
+18 21 28,4,0,1,IRToshibaAC,8,0,0,0,0,
+18 21 28,4,0,1,IRTranscoldAc,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,0,1,IRTrotec3550,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,0,1,IRTrotecESP,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,0,1,IRVestelAc,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,0,1,IRVoltas,8,0,0,0,0,
+18 21 28,4,0,1,IRWhirlpoolAc,8,0,0,0,0,
+18 21 28,4,0,1,IRYorkAc,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,0,1,IRMideaAC,0,0,0,8,0,8× missing training or target
+18 21 28,4,80,1,IRAirtonAc,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,80,1,IRAirwellAc,0,0,8,0,0,8× The captures are noisy or unsupported: captures have different lengths.
+18 21 28,4,80,1,IRAmcorAc,0,0,8,0,0,8× The captures are noisy or unsupported: zero and one spaces cannot be separated.
+18 21 28,4,80,1,IRBosch144AC,0,0,8,0,0,8× No supported number pattern fits the taught temperatures. Check the labels.
+18 21 28,4,80,1,IRCarrierAc64,8,0,0,0,0,
+18 21 28,4,80,1,IRCoolixAC,0,0,8,0,0,8× No supported number pattern fits the taught temperatures. Check the labels.
+18 21 28,4,80,1,IRCoronaAc,8,0,0,0,0,
+18 21 28,4,80,1,IRDaikin128,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRDaikin152,8,0,0,0,0,
+18 21 28,4,80,1,IRDaikin160,4,0,4,0,0,"4× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,80,1,IRDaikin176,6,0,2,0,0,"2× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,80,1,IRDaikin2,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRDaikin216,7,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,80,1,IRDaikin64,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRDaikinESP,8,0,0,0,0,
+18 21 28,4,80,1,IRDelonghiAc,8,0,0,0,0,
+18 21 28,4,80,1,IREcoclimAc,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRElectraAc,8,0,0,0,0,
+18 21 28,4,80,1,IREuromAc,8,0,0,0,0,
+18 21 28,4,80,1,IRFujitsuAC,8,0,0,0,0,
+18 21 28,4,80,1,IRGoodweatherAc,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,80,1,IRGreeAC,8,0,0,0,0,
+18 21 28,4,80,1,IRHaierAC,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRHaierAC160,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRHaierAC176,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRHaierACYRW02,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRHitachiAc,6,0,2,0,0,"2× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,80,1,IRHitachiAc1,7,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 21 28,4,80,1,IRHitachiAc264,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,80,1,IRHitachiAc296,8,0,0,0,0,
+18 21 28,4,80,1,IRHitachiAc3,0,0,0,8,0,8× missing training or target
+18 21 28,4,80,1,IRHitachiAc344,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,80,1,IRHitachiAc424,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRKelon168Ac,8,0,0,0,0,
+18 21 28,4,80,1,IRKelvinatorAC,0,0,8,0,0,8× The captures are noisy or unsupported: gap timings vary too much.
+18 21 28,4,80,1,IRLgAc,8,0,0,0,0,
+18 21 28,4,80,1,IRMirageAc,8,0,0,0,0,
+18 21 28,4,80,1,IRMitsubishi112,8,0,0,0,0,
+18 21 28,4,80,1,IRMitsubishi136,8,0,0,0,0,
+18 21 28,4,80,1,IRMitsubishiAC,8,0,0,0,0,
+18 21 28,4,80,1,IRMitsubishiHeavy152Ac,8,0,0,0,0,
+18 21 28,4,80,1,IRMitsubishiHeavy88Ac,8,0,0,0,0,
+18 21 28,4,80,1,IRNeoclimaAc,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,80,1,IRPanasonicAc,8,0,0,0,0,
+18 21 28,4,80,1,IRPanasonicAc32,0,0,8,0,0,8× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 21 28,4,80,1,IRRhossAc,8,0,0,0,0,
+18 21 28,4,80,1,IRSamsungAc,0,0,8,0,0,8× The captures are noisy or unsupported: a part has no data bits.
+18 21 28,4,80,1,IRSanyoAc,8,0,0,0,0,
+18 21 28,4,80,1,IRSanyoAc88,8,0,0,0,0,
+18 21 28,4,80,1,IRSharpAc,8,0,0,0,0,
+18 21 28,4,80,1,IRTcl112Ac,8,0,0,0,0,
+18 21 28,4,80,1,IRTechnibelAc,8,0,0,0,0,
+18 21 28,4,80,1,IRTecoAc,8,0,0,0,0,
+18 21 28,4,80,1,IRToshibaAC,8,0,0,0,0,
+18 21 28,4,80,1,IRTranscoldAc,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,80,1,IRTrotec3550,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,80,1,IRTrotecESP,0,0,8,0,0,8× The captures are noisy or unsupported: the last part has no data bits.
+18 21 28,4,80,1,IRVestelAc,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,80,1,IRVoltas,8,0,0,0,0,
+18 21 28,4,80,1,IRWhirlpoolAc,8,0,0,0,0,
+18 21 28,4,80,1,IRYorkAc,0,0,8,0,0,8× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 21 28,4,80,1,IRMideaAC,0,0,0,8,0,8× missing training or target
+18 21 28,8,0,1,IRAirtonAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRAirwellAc,0,0,8,0,0,8× The captures are noisy or unsupported: captures have different lengths.
+18 21 28,8,0,1,IRAmcorAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRBosch144AC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRCarrierAc64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRCoolixAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRCoronaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikin128,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikin152,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikin160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikin176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikin2,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikin216,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikin64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDaikinESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRDelonghiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IREcoclimAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRElectraAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IREuromAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRFujitsuAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRGoodweatherAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRGreeAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHaierAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHaierAC160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHaierAC176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHaierACYRW02,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHitachiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHitachiAc1,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHitachiAc264,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHitachiAc296,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHitachiAc3,0,0,0,8,0,8× missing training or target
+18 21 28,8,0,1,IRHitachiAc344,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRHitachiAc424,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRKelon168Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRKelvinatorAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRLgAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRMirageAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRMitsubishi112,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRMitsubishi136,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRMitsubishiAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRMitsubishiHeavy152Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRMitsubishiHeavy88Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRNeoclimaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRPanasonicAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRPanasonicAc32,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRRhossAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRSamsungAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRSanyoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRSanyoAc88,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRSharpAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRTcl112Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRTechnibelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRTecoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRToshibaAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRTranscoldAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRTrotec3550,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRTrotecESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRVestelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRVoltas,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRWhirlpoolAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRYorkAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,0,1,IRMideaAC,0,0,0,8,0,8× missing training or target
+18 21 28,8,80,1,IRAirtonAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRAirwellAc,0,0,8,0,0,8× The captures are noisy or unsupported: captures have different lengths.
+18 21 28,8,80,1,IRAmcorAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRBosch144AC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRCarrierAc64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRCoolixAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRCoronaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikin128,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikin152,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikin160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikin176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikin2,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikin216,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikin64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDaikinESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRDelonghiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IREcoclimAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRElectraAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IREuromAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRFujitsuAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRGoodweatherAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRGreeAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHaierAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHaierAC160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHaierAC176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHaierACYRW02,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHitachiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHitachiAc1,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHitachiAc264,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHitachiAc296,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHitachiAc3,0,0,0,8,0,8× missing training or target
+18 21 28,8,80,1,IRHitachiAc344,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRHitachiAc424,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRKelon168Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRKelvinatorAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRLgAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRMirageAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRMitsubishi112,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRMitsubishi136,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRMitsubishiAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRMitsubishiHeavy152Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRMitsubishiHeavy88Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRNeoclimaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRPanasonicAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRPanasonicAc32,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRRhossAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRSamsungAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRSanyoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRSanyoAc88,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRSharpAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRTcl112Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRTechnibelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRTecoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRToshibaAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRTranscoldAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRTrotec3550,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRTrotecESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRVestelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRVoltas,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRWhirlpoolAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRYorkAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,8,80,1,IRMideaAC,0,0,0,8,0,8× missing training or target
+18 21 28,12,0,1,IRAirtonAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRAirwellAc,0,0,8,0,0,8× The captures are noisy or unsupported: captures have different lengths.
+18 21 28,12,0,1,IRAmcorAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRBosch144AC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRCarrierAc64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRCoolixAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRCoronaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikin128,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikin152,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikin160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikin176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikin2,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikin216,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikin64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDaikinESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRDelonghiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IREcoclimAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRElectraAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IREuromAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRFujitsuAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRGoodweatherAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRGreeAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHaierAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHaierAC160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHaierAC176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHaierACYRW02,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHitachiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHitachiAc1,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHitachiAc264,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHitachiAc296,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHitachiAc3,0,0,0,8,0,8× missing training or target
+18 21 28,12,0,1,IRHitachiAc344,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRHitachiAc424,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRKelon168Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRKelvinatorAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRLgAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRMirageAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRMitsubishi112,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRMitsubishi136,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRMitsubishiAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRMitsubishiHeavy152Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRMitsubishiHeavy88Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRNeoclimaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRPanasonicAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRPanasonicAc32,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRRhossAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRSamsungAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRSanyoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRSanyoAc88,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRSharpAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRTcl112Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRTechnibelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRTecoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRToshibaAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRTranscoldAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRTrotec3550,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRTrotecESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRVestelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRVoltas,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRWhirlpoolAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRYorkAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,1,IRMideaAC,0,0,0,8,0,8× missing training or target
+18 21 28,12,0,2,IRAirtonAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRAirwellAc,0,0,8,0,0,8× The captures are noisy or unsupported: captures have different lengths.
+18 21 28,12,0,2,IRAmcorAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRBosch144AC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRCarrierAc64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRCoolixAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRCoronaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikin128,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikin152,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikin160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikin176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikin2,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikin216,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikin64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDaikinESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRDelonghiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IREcoclimAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRElectraAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IREuromAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRFujitsuAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRGoodweatherAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRGreeAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHaierAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHaierAC160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHaierAC176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHaierACYRW02,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHitachiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHitachiAc1,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHitachiAc264,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHitachiAc296,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHitachiAc3,0,0,0,8,0,8× missing training or target
+18 21 28,12,0,2,IRHitachiAc344,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRHitachiAc424,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRKelon168Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRKelvinatorAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRLgAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRMirageAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRMitsubishi112,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRMitsubishi136,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRMitsubishiAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRMitsubishiHeavy152Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRMitsubishiHeavy88Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRNeoclimaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRPanasonicAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRPanasonicAc32,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRRhossAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRSamsungAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRSanyoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRSanyoAc88,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRSharpAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRTcl112Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRTechnibelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRTecoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRToshibaAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRTranscoldAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRTrotec3550,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRTrotecESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRVestelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRVoltas,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRWhirlpoolAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRYorkAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,2,IRMideaAC,0,0,0,8,0,8× missing training or target
+18 21 28,12,0,3,IRAirtonAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRAirwellAc,0,0,8,0,0,8× The captures are noisy or unsupported: captures have different lengths.
+18 21 28,12,0,3,IRAmcorAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRBosch144AC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRCarrierAc64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRCoolixAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRCoronaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikin128,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikin152,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikin160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikin176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikin2,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikin216,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikin64,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDaikinESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRDelonghiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IREcoclimAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRElectraAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IREuromAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRFujitsuAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRGoodweatherAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRGreeAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHaierAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHaierAC160,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHaierAC176,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHaierACYRW02,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHitachiAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHitachiAc1,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHitachiAc264,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHitachiAc296,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHitachiAc3,0,0,0,8,0,8× missing training or target
+18 21 28,12,0,3,IRHitachiAc344,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRHitachiAc424,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRKelon168Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRKelvinatorAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRLgAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRMirageAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRMitsubishi112,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRMitsubishi136,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRMitsubishiAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRMitsubishiHeavy152Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRMitsubishiHeavy88Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRNeoclimaAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRPanasonicAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRPanasonicAc32,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRRhossAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRSamsungAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRSanyoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRSanyoAc88,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRSharpAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRTcl112Ac,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRTechnibelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRTecoAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRToshibaAC,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRTranscoldAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRTrotec3550,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRTrotecESP,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRVestelAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRVoltas,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRWhirlpoolAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRYorkAc,0,0,8,0,0,8× The captures are noisy or unsupported: mark timings vary too much.
+18 21 28,12,0,3,IRMideaAC,0,0,0,8,0,8× missing training or target
+18 19 21 24 28,4,0,1,IRAirtonAc,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,0,1,IRAirwellAc,0,0,6,0,0,6× The captures are noisy or unsupported: captures have different lengths.
+18 19 21 24 28,4,0,1,IRAmcorAc,0,0,6,0,0,6× The captures are noisy or unsupported: zero and one spaces cannot be separated.
+18 19 21 24 28,4,0,1,IRBosch144AC,0,0,6,0,0,6× No supported number pattern fits the taught temperatures. Check the labels.
+18 19 21 24 28,4,0,1,IRCarrierAc64,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRCoolixAC,0,0,6,0,0,6× No supported number pattern fits the taught temperatures. Check the labels.
+18 19 21 24 28,4,0,1,IRCoronaAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRDaikin128,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRDaikin152,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRDaikin160,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRDaikin176,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRDaikin2,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRDaikin216,5,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 19 21 24 28,4,0,1,IRDaikin64,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRDaikinESP,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRDelonghiAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IREcoclimAc,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRElectraAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IREuromAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRFujitsuAC,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRGoodweatherAc,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,0,1,IRGreeAC,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRHaierAC,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRHaierAC160,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRHaierAC176,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRHaierACYRW02,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRHitachiAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRHitachiAc1,5,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 19 21 24 28,4,0,1,IRHitachiAc264,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,0,1,IRHitachiAc296,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRHitachiAc3,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,4,0,1,IRHitachiAc344,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,0,1,IRHitachiAc424,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRKelon168Ac,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRKelvinatorAC,0,0,6,0,0,6× The captures are noisy or unsupported: gap timings vary too much.
+18 19 21 24 28,4,0,1,IRLgAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRMirageAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRMitsubishi112,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRMitsubishi136,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRMitsubishiAC,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRMitsubishiHeavy152Ac,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRMitsubishiHeavy88Ac,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRNeoclimaAc,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,0,1,IRPanasonicAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRPanasonicAc32,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,0,1,IRRhossAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRSamsungAc,0,0,6,0,0,6× The captures are noisy or unsupported: a part has no data bits.
+18 19 21 24 28,4,0,1,IRSanyoAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRSanyoAc88,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRSharpAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRTcl112Ac,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRTechnibelAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRTecoAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRToshibaAC,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRTranscoldAc,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,0,1,IRTrotec3550,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,0,1,IRTrotecESP,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,0,1,IRVestelAc,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,0,1,IRVoltas,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRWhirlpoolAc,6,0,0,0,0,
+18 19 21 24 28,4,0,1,IRYorkAc,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,0,1,IRMideaAC,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,4,80,1,IRAirtonAc,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,80,1,IRAirwellAc,0,0,6,0,0,6× The captures are noisy or unsupported: captures have different lengths.
+18 19 21 24 28,4,80,1,IRAmcorAc,0,0,6,0,0,6× The captures are noisy or unsupported: zero and one spaces cannot be separated.
+18 19 21 24 28,4,80,1,IRBosch144AC,0,0,6,0,0,6× No supported number pattern fits the taught temperatures. Check the labels.
+18 19 21 24 28,4,80,1,IRCarrierAc64,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRCoolixAC,0,0,6,0,0,6× No supported number pattern fits the taught temperatures. Check the labels.
+18 19 21 24 28,4,80,1,IRCoronaAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRDaikin128,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRDaikin152,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRDaikin160,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRDaikin176,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRDaikin2,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRDaikin216,5,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 19 21 24 28,4,80,1,IRDaikin64,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRDaikinESP,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRDelonghiAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IREcoclimAc,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRElectraAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IREuromAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRFujitsuAC,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRGoodweatherAc,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,80,1,IRGreeAC,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRHaierAC,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRHaierAC160,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRHaierAC176,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRHaierACYRW02,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRHitachiAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRHitachiAc1,5,0,1,0,0,"1× More than one supported explanation fits, and they predict different signals."
+18 19 21 24 28,4,80,1,IRHitachiAc264,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,80,1,IRHitachiAc296,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRHitachiAc3,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,4,80,1,IRHitachiAc344,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,80,1,IRHitachiAc424,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRKelon168Ac,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRKelvinatorAC,0,0,6,0,0,6× The captures are noisy or unsupported: gap timings vary too much.
+18 19 21 24 28,4,80,1,IRLgAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRMirageAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRMitsubishi112,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRMitsubishi136,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRMitsubishiAC,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRMitsubishiHeavy152Ac,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRMitsubishiHeavy88Ac,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRNeoclimaAc,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,80,1,IRPanasonicAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRPanasonicAc32,0,0,6,0,0,6× The captures are noisy or unsupported: unexpected mark length inside a part.
+18 19 21 24 28,4,80,1,IRRhossAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRSamsungAc,0,0,6,0,0,6× The captures are noisy or unsupported: a part has no data bits.
+18 19 21 24 28,4,80,1,IRSanyoAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRSanyoAc88,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRSharpAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRTcl112Ac,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRTechnibelAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRTecoAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRToshibaAC,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRTranscoldAc,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,80,1,IRTrotec3550,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,80,1,IRTrotecESP,0,0,6,0,0,6× The captures are noisy or unsupported: the last part has no data bits.
+18 19 21 24 28,4,80,1,IRVestelAc,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,80,1,IRVoltas,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRWhirlpoolAc,6,0,0,0,0,
+18 19 21 24 28,4,80,1,IRYorkAc,0,0,6,0,0,6× Some changing bits have no supported explanation. Check the labels and that only the temperature changed.
+18 19 21 24 28,4,80,1,IRMideaAC,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,8,0,1,IRAirtonAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRAirwellAc,0,0,6,0,0,6× The captures are noisy or unsupported: captures have different lengths.
+18 19 21 24 28,8,0,1,IRAmcorAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRBosch144AC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRCarrierAc64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRCoolixAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRCoronaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikin128,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikin152,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikin160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikin176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikin2,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikin216,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikin64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDaikinESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRDelonghiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IREcoclimAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRElectraAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IREuromAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRFujitsuAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRGoodweatherAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRGreeAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHaierAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHaierAC160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHaierAC176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHaierACYRW02,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHitachiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHitachiAc1,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHitachiAc264,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHitachiAc296,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHitachiAc3,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,8,0,1,IRHitachiAc344,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRHitachiAc424,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRKelon168Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRKelvinatorAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRLgAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRMirageAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRMitsubishi112,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRMitsubishi136,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRMitsubishiAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRMitsubishiHeavy152Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRMitsubishiHeavy88Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRNeoclimaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRPanasonicAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRPanasonicAc32,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRRhossAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRSamsungAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRSanyoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRSanyoAc88,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRSharpAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRTcl112Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRTechnibelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRTecoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRToshibaAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRTranscoldAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRTrotec3550,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRTrotecESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRVestelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRVoltas,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRWhirlpoolAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRYorkAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,0,1,IRMideaAC,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,8,80,1,IRAirtonAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRAirwellAc,0,0,6,0,0,6× The captures are noisy or unsupported: captures have different lengths.
+18 19 21 24 28,8,80,1,IRAmcorAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRBosch144AC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRCarrierAc64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRCoolixAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRCoronaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikin128,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikin152,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikin160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikin176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikin2,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikin216,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikin64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDaikinESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRDelonghiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IREcoclimAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRElectraAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IREuromAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRFujitsuAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRGoodweatherAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRGreeAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHaierAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHaierAC160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHaierAC176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHaierACYRW02,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHitachiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHitachiAc1,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHitachiAc264,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHitachiAc296,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHitachiAc3,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,8,80,1,IRHitachiAc344,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRHitachiAc424,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRKelon168Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRKelvinatorAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRLgAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRMirageAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRMitsubishi112,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRMitsubishi136,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRMitsubishiAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRMitsubishiHeavy152Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRMitsubishiHeavy88Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRNeoclimaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRPanasonicAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRPanasonicAc32,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRRhossAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRSamsungAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRSanyoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRSanyoAc88,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRSharpAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRTcl112Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRTechnibelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRTecoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRToshibaAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRTranscoldAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRTrotec3550,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRTrotecESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRVestelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRVoltas,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRWhirlpoolAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRYorkAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,8,80,1,IRMideaAC,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,12,0,1,IRAirtonAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRAirwellAc,0,0,6,0,0,6× The captures are noisy or unsupported: captures have different lengths.
+18 19 21 24 28,12,0,1,IRAmcorAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRBosch144AC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRCarrierAc64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRCoolixAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRCoronaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikin128,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikin152,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikin160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikin176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikin2,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikin216,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikin64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDaikinESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRDelonghiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IREcoclimAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRElectraAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IREuromAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRFujitsuAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRGoodweatherAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRGreeAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHaierAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHaierAC160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHaierAC176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHaierACYRW02,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHitachiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHitachiAc1,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHitachiAc264,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHitachiAc296,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHitachiAc3,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,12,0,1,IRHitachiAc344,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRHitachiAc424,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRKelon168Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRKelvinatorAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRLgAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRMirageAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRMitsubishi112,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRMitsubishi136,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRMitsubishiAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRMitsubishiHeavy152Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRMitsubishiHeavy88Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRNeoclimaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRPanasonicAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRPanasonicAc32,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRRhossAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRSamsungAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRSanyoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRSanyoAc88,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRSharpAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRTcl112Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRTechnibelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRTecoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRToshibaAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRTranscoldAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRTrotec3550,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRTrotecESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRVestelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRVoltas,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRWhirlpoolAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRYorkAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,1,IRMideaAC,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,12,0,2,IRAirtonAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRAirwellAc,0,0,6,0,0,6× The captures are noisy or unsupported: captures have different lengths.
+18 19 21 24 28,12,0,2,IRAmcorAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRBosch144AC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRCarrierAc64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRCoolixAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRCoronaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikin128,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikin152,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikin160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikin176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikin2,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikin216,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikin64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDaikinESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRDelonghiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IREcoclimAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRElectraAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IREuromAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRFujitsuAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRGoodweatherAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRGreeAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHaierAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHaierAC160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHaierAC176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHaierACYRW02,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHitachiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHitachiAc1,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHitachiAc264,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHitachiAc296,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHitachiAc3,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,12,0,2,IRHitachiAc344,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRHitachiAc424,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRKelon168Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRKelvinatorAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRLgAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRMirageAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRMitsubishi112,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRMitsubishi136,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRMitsubishiAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRMitsubishiHeavy152Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRMitsubishiHeavy88Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRNeoclimaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRPanasonicAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRPanasonicAc32,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRRhossAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRSamsungAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRSanyoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRSanyoAc88,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRSharpAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRTcl112Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRTechnibelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRTecoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRToshibaAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRTranscoldAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRTrotec3550,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRTrotecESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRVestelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRVoltas,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRWhirlpoolAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRYorkAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,2,IRMideaAC,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,12,0,3,IRAirtonAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRAirwellAc,0,0,6,0,0,6× The captures are noisy or unsupported: captures have different lengths.
+18 19 21 24 28,12,0,3,IRAmcorAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRBosch144AC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRCarrierAc64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRCoolixAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRCoronaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikin128,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikin152,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikin160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikin176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikin2,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikin216,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikin64,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDaikinESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRDelonghiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IREcoclimAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRElectraAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IREuromAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRFujitsuAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRGoodweatherAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRGreeAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHaierAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHaierAC160,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHaierAC176,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHaierACYRW02,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHitachiAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHitachiAc1,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHitachiAc264,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHitachiAc296,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHitachiAc3,0,0,0,6,0,6× missing training or target
+18 19 21 24 28,12,0,3,IRHitachiAc344,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRHitachiAc424,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRKelon168Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRKelvinatorAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRLgAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRMirageAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRMitsubishi112,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRMitsubishi136,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRMitsubishiAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRMitsubishiHeavy152Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRMitsubishiHeavy88Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRNeoclimaAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRPanasonicAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRPanasonicAc32,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRRhossAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRSamsungAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRSanyoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRSanyoAc88,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRSharpAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRTcl112Ac,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRTechnibelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRTecoAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRToshibaAC,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRTranscoldAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRTrotec3550,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRTrotecESP,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRVestelAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRVoltas,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRWhirlpoolAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRYorkAc,0,0,6,0,0,6× The captures are noisy or unsupported: mark timings vary too much.
+18 19 21 24 28,12,0,3,IRMideaAC,0,0,0,6,0,6× missing training or target

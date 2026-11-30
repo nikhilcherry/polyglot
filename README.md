@@ -2,11 +2,11 @@
 
 Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips WiZ lights. The finale design gives Claude an MCP interface to run a prediction experiment and propose a rule. A person checks the signal and approves the exact rule. Node A listens for the trigger, and Node B controls the listed bulbs.
 
-**Pre-event build in progress. Hardware NO-GO.** Local tests have exercised both approved rules across two compiled C++ nodes and three loopback bulbs. The four-step stage page and the final clean-checkout review are still in progress. See the [feature status](docs/STATUS.md) and [build log](docs/BUILD_LOG.md).
+**Pre-event build in progress. Hardware NO-GO.** Local tests have exercised both approved rules across two compiled C++ nodes and three loopback bulbs. The four-step stage page runs on loopback. The final clean-checkout review is pending. See the [feature status](docs/STATUS.md) and [build log](docs/BUILD_LOG.md).
 
 ## Development setup on Linux
 
-Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). Run them in the repository root. The first dependency installation and firmware build require internet access.
+Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). The browser test needs Chrome or Chromium on PATH. Set POLYGLOT_CHROME to its executable path if needed. Run the commands in the repository root. The first dependency installation and firmware build require internet access.
 
 ```bash
 uv venv --python python3.12 .venv-finale
@@ -18,6 +18,29 @@ flock /tmp/polyglot-pio.lock .venv-pio/bin/pio run -d firmware/node -e drivelink
 ```
 
 The last command compiles the original DriveLink firmware. The legacy sketch at firmware/polyglot_hub uses conflicting pins. **Do not flash it on a Heltec V3.** Humans operate hardware and record results on the [bench sheet](docs/BENCH.md).
+
+## Run the simulator
+
+```bash
+scripts/run-sim.sh
+```
+
+Open the page on this laptop. Its header should say **SIMULATED** and **Node A connected**. The Test remote is independent of the experiment controls. Changing its covered setting sends nothing until you press the send button. [Open Polyglot](http://127.0.0.1:8770)
+
+1. Choose **Start experiment**. Set the teaching temperature to 18°C and click **Request one press**. Set the separate Test remote to 18°C, send one AC press, then confirm the displayed value after release. Request and confirm a second press. Repeat for 21°C and 28°C.
+2. Open **Predict & lock**. Choose an untaught temperature, click **Predict** and **Lock prediction**. The journal saves the predicted parts, timestamp and hash.
+3. Open **Check** and **Arm first-press check**. Send one press from the Test remote at the chosen temperature. Compare both rows of every part. A wrong or bad first press stays in the journal.
+4. Under **Rule**, create the draft “If Amma sets the AC below 24, turn on my light.” Read the covered range and settings, **Stop experiment**, then **Approve & save on Node A**. Once the page shows **ACTIVE ON NODE**, send 22°C from the Test remote and watch the light readback.
+
+For the independent backup, select **Call-button backup**, stop any open experiment, and choose **Teach call button**. Press and release the same button twice, at least 700 ms apart. Draft the call-button rule, approve it, and press the button again. Rule reset and lights-off are separate actions. [Stage runbook](docs/DEMO_RUNBOOK.md)
+
+## Verify the checkout
+
+```bash
+scripts/check.sh
+```
+
+This runs the original and finale prediction benchmarks, Python and native checks, browser rehearsals, DriveLink suites and firmware builds. It prints the output directory and exits on a failed local check. Human hardware results and live Claude availability are separate. For a local check of the actual thirteen MCP tools, run `scripts/claude-demo.sh --check` in a second terminal while the simulator is up. The installed Claude 2.1.332 registry reported four enabled plugins, so the stage page uses **Offline parser, no AI** on this setup.
 
 ## What the laptop can demonstrate
 
@@ -31,7 +54,9 @@ To run both Linux integration tests, use the command below. The tests start thei
 
 ## Evidence and limits
 
-The original experiment uses synthetic encoder outputs. At 4% jitter, with 18, 21 and 28°C taught, it gave 304 correct intermediate predictions, zero wrong answers and 144 abstentions. At 12% jitter with five temperatures taught, it gave eleven wrong answers. No real AC recording was supplied for this build. Real testing follows the [recording guide](docs/RECORDING_GUIDE.md).
+The original experiment uses synthetic encoder outputs. At 4% jitter, with 18, 21 and 28°C taught, it gave 304 correct intermediate predictions, zero wrong answers and 144 abstentions. At 12% jitter with five temperatures taught, it gave eleven wrong answers. The finale evaluation returned 928 correct, zero wrong and 4,952 abstentions across 14 conditions. At 8% and 12% noise it abstained on every available target. [Synthetic results and per-encoder counts](docs/PREDICTION_RESULTS.md)
+
+No real AC recording was supplied for this build. Real testing follows the [recording guide](docs/RECORDING_GUIDE.md).
 
 A six-byte rule references a separately stored exact code or temperature matcher. The remote reports a command. It cannot measure the room temperature or verify the AC changed state. The two-node design uses unauthenticated LoRa for the link and local Wi-Fi for the bulbs. A LoRa ACK confirms delivery only. Bulb confirmation requires a fresh, matching report from every listed bulb.
 
