@@ -13,7 +13,7 @@ void pumpRadio(drivelink::transport::Transport& transport,
     drivelink::protocol::Packet packet;
     auto result = receive.process(incoming.data, incoming.length, incoming.receivedAtMs, packet);
     if (result.outcome == drivelink::link::RxOutcome::Accepted) {
-      link.onPacket(packet, incoming.quality, incoming.receivedAtMs);
+      link.onPacket(packet, incoming.quality, incoming.receivedAtMs, incoming.receiptUncertaintyMs);
     } else if (result.outcome == drivelink::link::RxOutcome::Rejected &&
                result.seqVerdict == drivelink::link::SeqVerdict::Duplicate) {
       link.onDuplicate(packet, incoming.quality, incoming.receivedAtMs);

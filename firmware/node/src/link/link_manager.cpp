@@ -172,7 +172,7 @@ void LinkManager::onTransmitted(const TxEntry& e, uint32_t nowMs) {
       stats_.acksSent++;
       protocol::AckPayload ack;
       if (lights_ && e.ackForFire && protocol::readAckPayload(e.packet, ack)) {
-        lights_->onFireAckDone(e.ackForFire, ack.ackedSeq, nowMs);
+        lights_->onFireAckDone(e.ackForFire, ack.ackedSeq, nowMs, e.lastTxAtMs);
       }
       break;
     }
@@ -372,7 +372,7 @@ SubmitResult LinkManager::sendText(const char* text, size_t length, uint32_t now
 }
 
 void LinkManager::onPacket(const protocol::Packet& packet, const transport::LinkQuality& quality,
-                           uint32_t nowMs) {
+                           uint32_t nowMs, uint32_t receiptUncertaintyMs) {
   if (packet.header.type == protocol::MessageType::Polyglot) {
     protocol::lights::Message m;
     if (!lights_ || !protocol::lights::decode(packet, cfg_.nodeId, m)) return;
@@ -380,7 +380,7 @@ void LinkManager::onPacket(const protocol::Packet& packet, const transport::Link
                     quality.snrDb, quality.valid, nowMs);
     lastRx_ = LinkEvent{true, packet.header.type, false, packet.header.senderId, packet.header.seq, nowMs};
     if (packet.ackRequested()) {
-      if (lights_->onFire(m, nowMs)) queueAck(packet, quality, nowMs, m.id);
+      if (lights_->onFire(m, nowMs, receiptUncertaintyMs)) queueAck(packet, quality, nowMs, m.id);
     } else {
       lights_->onResult(m, nowMs);
     }

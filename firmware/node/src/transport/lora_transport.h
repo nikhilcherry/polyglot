@@ -100,6 +100,7 @@ class LoraTransport : public Transport {
   uint32_t opStartMs_ = 0;
   uint32_t txExpectedUs_ = 0;
   uint32_t rxBusySinceMs_ = 0;
+  uint32_t rxCheckedAtMs_ = 0;
   bool immediateBusy_ = false;
   LoraStats stats_;
 };
