@@ -72,4 +72,4 @@ Node storage has 512 normal publication positions, including setup. Interrupted 
 
 Nikhil A V, Shreyas R, Koustav Dey and Shaun Nihal are Team ARVYO. Shreyas contributed the DriveLink and IR receiver reference code. The pre-event baseline, dependency versions, teammate contributions and AI coding-tool disclosure are recorded in the [build log](docs/BUILD_LOG.md).
 
-The original ideathon deck and hack-day plan describe the earlier doorbell, voice and servo proposal. The finale uses receive-only IR, two Heltec nodes and explicit WiZ light commands. For the current pitch, use the [stage runbook](docs/DEMO_RUNBOOK.md) and [judge answers](docs/JUDGE_QA.md).
+The original ideathon deck, architecture document and hack-day plan describe the earlier doorbell, voice and servo proposal. The finale uses receive-only IR, two Heltec nodes and explicit WiZ light commands. For the current pitch, use the [stage runbook](docs/DEMO_RUNBOOK.md) and [judge answers](docs/JUDGE_QA.md).

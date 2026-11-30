@@ -1,4 +1,6 @@
-# Hack-day plan (1–2 Dec 2026, 24 h)
+# Original hack-day plan (1–2 Dec 2026, 24 h)
+
+This plan records the earlier doorbell proposal. For the current AC-remote and call-button presentation, use the [finale runbook](DEMO_RUNBOOK.md).
 
 Already done before hack day (MVP in this repo): daemon + simulated hub, MCP server, visualiser, safety checks, tests, ESP32 firmware that compiles. Hack day = real radios, voice, AWS, polish.
 

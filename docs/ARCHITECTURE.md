@@ -1,4 +1,6 @@
-# Architecture (design, not yet built)
+# Original ideathon architecture
+
+This document preserves the earlier proposal. The finale uses receive-only IR, a fixed thirteen-tool MCP interface and explicit WiZ light actions. The implemented wire formats and control paths are in the [finale contracts](CONTRACTS.md).
 
 Two planes:
 
