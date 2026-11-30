@@ -26,7 +26,9 @@ bool matcherDigest(const uint8_t* data, size_t size, char hex[65]);
 // All methods are serialized by the node runtime. Keep static or on heap.
 // The partition has two 16 KiB snapshot banks, two 16 KiB database publication
 // logs and two 32 KiB allocator logs. Each log entry occupies 32 bytes in both
-// copies. Append-only logs never recycle a generation or a request-ID range.
+// copies. After the database log fills, fixed mirrored records in the snapshot
+// bank tails can still remove each rule or clear them together. Neither
+// ordinary publications nor removals recycle a generation or allocator ID.
 class Store {
  public:
   Store(StoreFlash& flash, uint8_t dest) : flash_(flash), dest_(dest) {}
@@ -38,7 +40,7 @@ class Store {
   bool provision(uint32_t epoch);
   bool healthy() const { return state_ == State::Ok; }
   const char* stateName() const;
-  uint32_t generation() const { return healthy() ? db_.generation : 0; }
+  uint32_t generation() const { return healthy() ? db_.generation + removals_ : 0; }
   uint32_t epoch() const { return alloc_.epoch; }
   uint32_t highWater() const { return healthy() ? alloc_.second : 0; }
   uint8_t destination() const { return dest_; }
@@ -69,9 +71,15 @@ class Store {
   static constexpr size_t MATCHER_BYTES = 2 + MAX_MATCHER_BYTES;
   static constexpr size_t RULE_OFFSET = EXACT_SLOTS * CODE_BYTES + MATCHER_SLOTS * MATCHER_BYTES;
   static constexpr size_t PAYLOAD = RULE_OFFSET + 32 * 6;
+  // Terminal records share the last payload erase sector. Erasing the
+  // current bank's records also destroys its CRC-checked base snapshot.
+  static constexpr size_t REMOVAL_OFFSET = ((24 + PAYLOAD + 3) / 4) * 4;
   bool scan(bool allocation, Head& head);
   bool append(bool allocation, Head& head, uint32_t epoch, uint32_t first, uint32_t second);
-  bool readSnapshot();
+  bool writeRecord(size_t left, size_t right, const uint8_t body[24]);
+  bool readSnapshot(bool recover = false);
+  bool readRemovals(bool terminal, bool recover);
+  const char* commitRemoval(uint8_t id); // 0 means clear all
   bool published(bool allocation, const Head& head);
   bool decode();
   bool sameFlash(size_t offset, const void* data, size_t size);
@@ -85,6 +93,7 @@ class Store {
   State state_ = State::Corrupt;
   Head alloc_, db_;
   uint32_t issued_ = 0;
+  uint8_t removals_ = 0;
   uint8_t payload_[PAYLOAD]{};
   DecodedCode codes_[EXACT_SLOTS]{};
   Matcher matchers_[MATCHER_SLOTS]{};

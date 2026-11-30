@@ -56,12 +56,12 @@ const char* Store::deleteRule(uint8_t id) {
   if (auto err = verify()) return err;
   if (!rule(id)) return nullptr;
   memset(payload_ + RULE_OFFSET + (id-1)*6, 0, 6);
-  return commit();
+  return commitRemoval(id);
 }
 const char* Store::clearRules() {
   if (auto err = verify()) return err;
   for (uint8_t i = 1; i <= 32; ++i)
-    if (rule(i)) { memset(payload_ + RULE_OFFSET, 0, 6*32); return commit(); }
+    if (rule(i)) { memset(payload_ + RULE_OFFSET, 0, 6*32); return commitRemoval(0); }
   return nullptr;
 }
 } // namespace polyglot

@@ -199,3 +199,44 @@ def test_full_list_and_offline_exact_matcher_overlap(binaries,tmp_path):
         assert p.call("hello")["ok"] and p.call("rule_del",id=1)["ok"]
     assert observe(timings+[560]) == "2 241"
     assert observe(timings+[560,1000,560]) == "0 0"
+
+
+@pytest.mark.parametrize("first_removal", ["rule_del", "rules_clear"])
+def test_full_active_removal(binaries, tmp_path, first_removal):
+    image, binary = tmp_path / "flash", binaries / "bridge"
+    with connection(binary, image, "--provision") as p:
+        assert p.call("hello")["generation"] == 1
+        assert p.call("code_put", slot=1, code=USB["valid"][1]["code"])["ok"]
+        assert upload(p, bytes.fromhex(MATCHER["hex"]))["ok"]
+        for rid in (1, 2, 3):
+            assert p.call("rule_put", rule=[1, rid, 1 if rid == 1 else 33, 2, 240, 1])["ok"]
+        # Exercise the legacy journal layout through production USB writes.
+        for generation in range(7, 513):
+            code = {"proto": "SONY", "bits": 12, "value": f"0x{generation:03X}"}
+            assert p.call("code_put", slot=2, code=code)["ok"]
+        before = p.call("list")
+        assert before["generation"] == 512 and len(before["rules"]) == 3
+        assert p.call("rule_put", rule=[1, 4, 1, 2, 241, 1])["error"] == "full"
+    with connection(binary, image) as p:
+        assert p.call("hello")["generation"] == 512
+        fields = {"id": 2} if first_removal == "rule_del" else {}
+        assert p.call(first_removal, **fields)["ok"]
+        changed = p.call("list")
+        assert changed["generation"] == 513
+        expected = [r for r in before["rules"] if first_removal == "rule_del" and r[1] != 2]
+        assert changed["rules"] == expected
+        assert p.call(first_removal, **fields)["ok"]
+        assert p.call("list")["generation"] == 513
+        assert p.call("rules_clear")["rules"] == []
+    with connection(binary, image) as p:
+        assert p.call("hello")["store_state"] == "ok"
+        after = p.call("list")
+        assert after["generation"] == (514 if first_removal == "rule_del" else 513)
+        assert not after["rules"]
+        assert (after["codes"], after["matchers"]) == (before["codes"], before["matchers"])
+        assert p.call("rule_put", rule=[1, 2, 33, 2, 240, 1])["error"] == "full"
+    cases = json.loads((VECTORS / "frame-v1.json").read_text())["cases"]
+    timings = next(c["raw"]["timings"] for c in cases if c["name"] == "good")
+    result = subprocess.run([binary, image, "--observe"], input=" ".join(map(str, timings)),
+                            capture_output=True, text=True, check=True, timeout=5)
+    assert result.stdout == "0 0\n"

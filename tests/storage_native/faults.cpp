@@ -169,7 +169,130 @@ void checkDeferredWrite() {
   assert(strstr(api.reply(), "\"ok\":true"));
 }
 
+void checkTerminalRemovals() {
+  Flash flash;
+  flash.noCuts();
+  Store store(flash, 2);
+  assert(store.provision(19));
+  DecodedCode taught{"SONY", 12, 0xa90};
+  assert(!store.putCode(1, taught));
+  uint8_t rule[] = {1, 1, 1, 2, 240, 1};
+  for (uint8_t id = 1; id <= 32; ++id) {
+    rule[1] = id;
+    assert(!store.putRule(rule));
+  }
+  assert(store.reserveIds());
+  uint64_t id = 0;
+  assert(store.nextId(id) && store.saveHighWater(id));
+  DecodedCode change{"SONY", 12, 1};
+  while (store.generation() < 511) {
+    change.value = store.generation();
+    assert(!store.putCode(2, change));
+  }
+  const auto nearFull = flash.bytes;
+  assert(!store.deleteRule(32) && store.generation() == 512 && store.boot());
+  assert(!store.clearRules() && store.generation() == 513 && !store.rule(1));
+  flash.bytes = nearFull;
+  assert(store.boot());
+  // The last available ordinary record can be burned by an unpublished cut.
+  // Capacity is determined by position independently of generation.
+  flash.step = 0; flash.cut = 4; flash.partial = true;
+  assert(!strcmp(store.deleteRule(32), "store_error"));
+  flash.noCuts();
+  assert(store.boot() && store.generation() == 511 && store.rule(32));
+  assert(!store.deleteRule(32) && store.generation() == 512 && !store.rule(32));
+  assert(!store.clearRules() && store.boot() && store.generation() == 513);
+  assert(!store.rule(1) && store.highWater() == 1);
+  flash.bytes = nearFull;
+  assert(store.boot());
+  change.value = 511;
+  assert(!store.putCode(2, change) && store.generation() == 512);
+  auto full = flash.bytes;
+  struct LostReadback final : Flash {
+    bool program(size_t offset, const void* data, size_t size) override {
+      bool written = Flash::program(offset, data, size);
+      if (step == 5) unreadable = true; // both markers written, final read fails
+      return written;
+    }
+  } lost;
+  lost.bytes = full;
+  lost.noCuts();
+  Store uncertain(lost, 2);
+  assert(uncertain.boot());
+  assert(!strcmp(uncertain.deleteRule(2), "store_error") && !uncertain.healthy());
+  lost.unreadable = false;
+  assert(uncertain.boot() && uncertain.generation() == 513 && !uncertain.rule(2));
+  // All 32 removals remain available without publishing a new base snapshot.
+  for (uint8_t rid = 1; rid <= 32; ++rid) {
+    assert(!store.deleteRule(rid) && !store.rule(rid));
+    assert(store.boot() && store.generation() == 512u + rid);
+    assert(!store.deleteRule(rid) && store.generation() == 512u + rid);
+  }
+  assert(!store.clearRules() && store.generation() == 544);
+  assert(store.epoch() == 19 && store.highWater() == 1 && !store.nextId(id));
+  assert(store.reserveIds() && store.nextId(id) && uint32_t(id) == 65);
+
+  // Cut before or midway through each mutation: format bit, both bodies,
+  // and both publication bits. A confirmed earlier removal always survives.
+  for (bool clear : {false, true}) {
+    flash.bytes = full;
+    assert(store.boot() && !store.deleteRule(2));
+    auto deleted = flash.bytes;
+    for (int cut = 1; cut <= 5; ++cut) for (bool partial : {false, true}) {
+      flash.bytes = clear ? deleted : full;
+      assert(store.boot());
+      flash.step = 0; flash.cut = cut; flash.partial = partial;
+      const char* error = clear ? store.clearRules() : store.deleteRule(2);
+      assert(error && !strcmp(error, "store_error") && !store.healthy());
+      flash.noCuts();
+      assert(store.boot() && store.epoch() == 19 && store.highWater() == 1);
+      assert(sameCode(*store.triggers().codes[0], taught));
+      assert(!memcmp(full.data() + 65536, flash.bytes.data() + 65536, 65536));
+      const bool published = cut == 5 || (cut == 4 && partial);
+      assert(store.generation() == 512u + clear + published);
+      assert((store.rule(2) == nullptr) == (clear || published));
+      assert((store.rule(1) == nullptr) == (clear && published));
+      // Retry a staged body or a lost acknowledgement without leaking slots.
+      assert(!(clear ? store.clearRules() : store.deleteRule(2)));
+      assert(store.boot() && !store.rule(2));
+      assert((store.rule(1) == nullptr) == clear);
+      assert(store.generation() == 513u + clear);
+    }
+  }
+  flash.bytes = full;
+  assert(store.boot() && !store.deleteRule(2) && !store.clearRules());
+  auto cleared = flash.bytes;
+  constexpr size_t bank = 16384;
+  // The base bank header stores the checked payload length in bytes 12..15.
+  const auto* length = full.data() + bank + 12;
+  const size_t payload = (uint32_t(length[0]) << 24) | (uint32_t(length[1]) << 16) |
+                         (uint32_t(length[2]) << 8) | length[3];
+  const size_t left = ((24 + payload + 3) / 4) * 4, right = left + bank;
+  for (size_t offset : {left, right + 20, left + 2 * 32 + 4, right + 2 * 32 + 8,
+                        left + 2 * 32 + 24, right + 28, bank + 3}) {
+    flash.bytes = cleared;
+    flash.bytes[offset] ^= 1;
+    assert(!store.boot() && !strcmp(store.stateName(), "corrupt"));
+    assert(!store.rule(1) && !store.rule(2) && !store.reserveIds());
+  }
+  // Erasing the terminal record sectors cannot reinstate the base rules.
+  flash.bytes = cleared;
+  assert(flash.erase(left / 4096 * 4096, 4096) && flash.erase(right / 4096 * 4096, 4096));
+  assert(!store.boot() && !store.rule(1));
+  // Loss of either single publication bit is recoverable from its verified
+  // mirror. A later loss of the other bit cannot undo the confirmed deletion.
+  flash.bytes = cleared;
+  for (size_t offset : {left + 24, right + 24}) {
+    flash.bytes[offset] = 255;
+    flash.noCuts();
+    assert(!store.verifyPublished() && flash.step == 0);
+    assert(store.boot() && !store.rule(1) && store.generation() == 514);
+    assert(flash.bytes[left + 24] == 127 && flash.bytes[right + 24] == 127);
+  }
+}
+
 int main() {
+  checkTerminalRemovals();
   checkFenceDuringFlashRead();
   checkDeferredWrite();
   Flash base;
