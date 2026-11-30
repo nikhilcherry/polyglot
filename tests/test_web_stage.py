@@ -273,6 +273,11 @@ async def run_stage(tmp_path, monkeypatch):
             assert await page.js("document.querySelector('#history').value") == ""
             await page.has("#records details[open]", "MISMATCH")
             assert await page.js("document.querySelector('#records details[open] .bit-diff') !== null")
+            await page.value("#remote-temp", 24)
+            await check_press(page, hub, "#press-temp", "match")
+            assert await page.js("document.querySelector('#comparison .result').innerText") == "MATCH"
+            await page.has("#comparison .prior-attempts", "1 MISMATCH")
+            await page.screenshot("match-after-mismatch-1280x720")
             await page.click("#arm")
             await page.has("#comparison .result", "waiting for first press")
             previous_seq = hub.node.seq
