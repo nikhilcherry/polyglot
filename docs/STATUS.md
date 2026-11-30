@@ -1,21 +1,23 @@
 # Polyglot finale status
 
-Start status PREBUILD_ALLOWED. Pre-event Phase 0 is in progress. The branch is local and hardware is NO-GO. Demo choice is UNDECIDED. No agents have started. The lead is running the original prebuild checks.
+Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. Hardware is NO-GO. The choice of real demo is UNDECIDED because no real AC recordings were available.
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Original simulated hub, parser and page approval | SIMULATED | Six baseline tests passed on Linux at be44fe2 |
-| Original synthetic prediction experiment | LOCAL TEST | Baseline imported at 22900bf. See BUILD_LOG for the reproduced counts, including eleven wrong answers at 12% noise |
-| Finale solver, integer framing and cross-language matcher | NOT BUILT | Contract and fixtures in progress |
-| Node A capture, persistent rules and transactional USB uploads | NOT BUILT | DriveLink baseline only |
-| Experiment history, fences, human checks and immutable locks | NOT BUILT | Baseline has no experiments |
-| Verified saving, restricted MCP and finale stage sentences | NOT BUILT | API and tool contracts in progress |
-| Two-node simulator and independent call-button backup | NOT BUILT | Legacy simulator is single-hub |
-| Correlated LoRa actions, readback, confirmation screens | NOT BUILT | Upstream has no Polyglot packet type |
-| Three-bulb WiZ adapter, failure tests and one-node backup | NOT BUILT | No upstream WiZ sketch |
-| Four-step offline web page | NOT BUILT | Legacy page only |
-| Real recording importer, held-out evaluator and bench runs | NOT BUILT | Real-remote test NOT DONE. No recordings supplied |
-| Clean-copy check, repeated demos, restricted Claude tool audit | NOT BUILT | Final validation pending |
+| Original hub, parser and approval | SIMULATED | Six baseline tests at be44fe2 |
+| Original prediction experiment | LOCAL TEST | Baseline at 22900bf. The 12% noise case produced eleven wrong answers |
+| Finale solver, framing and table generation | LOCAL TEST | Solver ae0e8d3, native matcher c37660e, shared vector and cross-language tests. Final synthetic benchmark pending |
+| Receive-only capture, press gate, USB fencing | LOCAL TEST | Native capture c37660e, line serialization b2090d6. The simulated Sony press now goes through the firmware decoder at bca5846 |
+| Two persistent nodes, independent exact-call backup and fault injection | SIMULATED | Hub c4edc99, server fd60211, verified saves e3d1438 |
+| Experiment history, locks, attempt ownership, rule approval and reconciliation | SIMULATED | Twelve server integration tests at fd60211. The lead reran them after merging |
+| Persistent code/matcher tables and atomic rule updates | LOCAL TEST | e3d1438, 96 tests for storage and USB protocol |
+| Correlated LoRa transactions and status screens | LOCAL TEST | d4965ee on the native virtual channel |
+| Three-bulb WiZ adapter | LOCAL TEST | 5fc021b, 29 loopback cases including delayed replies, missing bulbs and cancellation |
+| Two-node and one-node application images | COMPILED | Public configuration at the board integration checkpoint described in BUILD_LOG |
+| Four-step stage page and repeated user interface demonstrations | NOT BUILT | The server-side flows are exercised. The new page is pending |
+| Restricted MCP, stage sentences and Claude inventory | NOT BUILT | Group 2 MCP builder in progress |
+| Recording importer and sealed evaluation | NOT BUILT | Real recording NOT DONE. No recording supplied |
+| Final clean-copy check and human bench | NOT BUILT | Final review and human measurements pending |
 
 Each checkpoint records its subject or its preceding input commit. Resolve the exact checkpoint commit with git log. A document never needs to contain its own commit hash.
 
@@ -48,3 +50,5 @@ The two-node simulator and serial client from c4edc99 are merged. Lead rerun: 11
 Group 1 completed the LoRa transaction and screens at d4965ee. Both native C++ lighting variants passed in the merged tree. All 152 original native cases passed in the link worktree. No change to radio_config.h. The lead added bounded capture output and the radio pump for board composition. The full finale setup/loop and bulb/storage services are still pending, so these results do not qualify either hardware route.
 
 Group 2 started from fe97dc6. Three Codex builders own the HTTP/server lifecycle (/root/server), persistent node storage and USB operations (/root/storage), and the WiZ transaction (/root/bulbs). This brings the workflow count to 13. The lead verified a Group 1 compatibility compilation and exercised partial USB writes and fence ordering on the host. The Group 2 components and the full demo remain under development.
+
+The server, WiZ and storage branches were merged at 278fd67, 04ca867 and 717c099 respectively. The lead reran all three groups of component tests. Codex workflow /root/mcp is the fourth builder of Group 2 and brings the cumulative agent count to 14. The first integrated two-node board application and the explicit one-node backup both compiled. No firmware was uploaded.

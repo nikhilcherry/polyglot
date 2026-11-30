@@ -6,7 +6,7 @@ Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips W
 
 ## Development setup on Linux
 
-Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. Run them in the repository root. The first dependency installation and firmware build require internet access.
+Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). Run them in the repository root. The first dependency installation and firmware build require internet access.
 
 ```bash
 uv venv --python python3.12 .venv-finale

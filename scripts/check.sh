@@ -18,6 +18,12 @@ step() { index=$1; printf '\nChecking %s\n' "${checks[index]}"; }
 step 0
 for tool in git flock g++ sha256sum; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool"; exit 1; }; done
 for tool in "$python" "$pio"; do [[ -x "$tool" ]] || { echo "Missing executable: $tool"; exit 1; }; done
+# This gate builds the public configuration. A human's private board header
+# belongs only in their installation build, never in a verification artifact.
+if [[ -n $(find firmware/node/include firmware/node/src -iname secrets.h -print -quit) ]]; then
+  echo 'Local board settings are present. Run the public build check in a fresh local checkout.' >&2
+  exit 1
+fi
 "$python" -c 'import pathlib,polyglot; p=pathlib.Path(polyglot.__file__).resolve(); print(p); assert p.parent.parent == pathlib.Path.cwd()'
 git rev-parse HEAD
 step 1

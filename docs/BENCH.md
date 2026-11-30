@@ -20,3 +20,11 @@ Hardware remains NO-GO until the team records and reviews the relevant results. 
 Record minimum heap, largest free block, capture continuation boundaries, loss flag under deliberate stalls, maximum verified-save time, ACK service delay during writes and separate press/release evidence here: __________________.
 
 For each bulb record model, firmware version, local communication setting, whether a request ID is echoed and whether explicit on/off and fresh state readback succeed. Keep all signing and Wi-Fi credentials out of the record. Bulbs that require unsupported signed commands cannot qualify this build.
+
+### Physical pairing and USB bench setup
+
+For the initial receive-only test, use the finale image with its default zero installation epoch. An unenrolled or unpaired unit cannot dispatch light requests. Powering a previously paired transmitting image requires the radio approval in row 3.
+
+After that approval, the human operator chooses a new nonzero 32-bit installation epoch and compiles it into both boards' local settings. The pair must use the same epoch and the enrolled identities in `include/config/node_roles.h`. On each board with a blank Polyglot partition, wait for the pairing prompt, hold the board's PRG button for three seconds, release it, then click within five seconds. A successful verified provision reboots the node. Wait at least seven seconds after both reboots before the first action. A corrupt partition or mismatched identity requires human investigation. Record the pairing date and the completed boot checks here without credentials: __________________.
+
+With USB attached, verify complete JSON lines at 115200 baud and capture the host's disconnect/reconnect status during an experiment. A physical serial bridge can drain the board's UART after the laptop stops listening. The laptop must invalidate the interrupted session. During the unplugged demo, first stop the experiment, verify its final fence and wait for the approved rule readback. Power A independently, detach the data connection, then perform two distinct presses separated by silence. Record whether both actions were observed: __________________.
