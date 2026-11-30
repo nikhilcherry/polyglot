@@ -27,3 +27,12 @@ def test_short_usb_writes_preserve_raw_line_and_node_fence(tmp_path):
     assert event["timings"] == [500, 600, 700]
     assert event["boot"] == "a" * 32 and event["experiment"] == "b" * 32
     assert event["overflow"] is False and event["capture_loss"] is False
+
+    for mode in ("healthy", "loss"):
+        result = subprocess.run([binary, mode], check=True, capture_output=True, text=True, timeout=10)
+        *raws, stop, decoded = map(json.loads, result.stdout.splitlines())
+        assert [validate_event(raw)["seq"] for raw in raws] == [1, 2, 3, 4]
+        assert all(raw["timings"] == [500, 600, 700] for raw in raws)
+        assert stop == {"ev": "reply", "seq": 5 if mode == "loss" else 4,
+                        "capture_loss": mode == "loss"}
+        assert validate_event(decoded)["code"] == {"proto": "NEC", "bits": 32, "value": "0x20DF10EF"}

@@ -105,6 +105,14 @@ struct Capture {
   uint32_t timings[MAX_TIMINGS] = {};
 };
 
+// Called synchronously in acquisition order. A consumer observes normal frames
+// immediately. Experiment frames also enter the FIFO for ordered USB reporting.
+class CaptureObserver {
+ public:
+  virtual ~CaptureObserver() = default;
+  virtual void observeCapture(const Capture& capture) = 0;
+};
+
 struct Fence {
   uint32_t seq = 0;
   uint64_t nowMs = 0;
@@ -127,7 +135,7 @@ class CaptureEngine {
 
   // `capable` means the source supplies an independent hardware edge count. Both of the
   // source's two hardware counts and its ISR count must start at zero.
-  void begin(uint64_t nowUs, bool capable);
+  void begin(uint64_t nowUs, bool capable, CaptureObserver* observer = nullptr);
 
   // Read nowUs immediately before calling. Bounded and non-blocking.
   void poll(uint64_t nowUs);
@@ -180,6 +188,7 @@ class CaptureEngine {
   Fence snapshot(uint64_t nowUs) const;
 
   EdgeSource& source_;
+  CaptureObserver* observer_ = nullptr;
   Capture slots_[SLOTS];
   size_t first_ = 0;
   size_t queued_ = 0;

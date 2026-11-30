@@ -21,7 +21,8 @@ bool validId(const char* id) {
 
 }  // namespace
 
-void CaptureEngine::begin(uint64_t nowUs, bool capable) {
+void CaptureEngine::begin(uint64_t nowUs, bool capable, CaptureObserver* observer) {
+  observer_ = observer;
   capable_ = capable;
   lastAuditUs_ = nowUs;
   lastEdgeUs_ = nowUs;
@@ -151,13 +152,15 @@ void CaptureEngine::complete() {
   }
   // Nothing representable. Whatever caused this has already latched a loss.
   if (c.count == 0) return;
-  if (queued_ == CAPTURE_QUEUE) {
+  const bool retain = experiment_ || !observer_;
+  if (retain && queued_ == CAPTURE_QUEUE) {
     latchLoss();
     return;
   }
   c.overflow = truncated_;
   c.captureLoss = tainted_ || (experiment_ && loss_);
-  ++queued_;
+  if (observer_) observer_->observeCapture(c);
+  if (retain) ++queued_;
 }
 
 // Runs only between captures with the ring drained. The interrupt's edge count has to equal

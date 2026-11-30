@@ -13,11 +13,11 @@ class UsbLines {
   // Api owns a frozen, NUL-terminated reply with a sequence fence. Keep the
   // staged reply alive until its last byte has left the application buffer.
   template<class Api>
-  void pump(Api& api, CaptureOutput& captures, const polyglot::TriggerTable& table,
+  void pump(Api& api, CaptureOutput& captures,
             const char* boot, UsbOutput& sink, uint64_t nowMs) {
     if (!sink.available()) return;
     if (captures.busy()) {
-      captures.pump(table, boot, &sink, nowMs);
+      captures.pump(boot, &sink, nowMs);
       return;
     }
     if (lineSize_) {
@@ -27,7 +27,7 @@ class UsbLines {
     if (api.reply()) {
       if (replyAt_ == 0) {
         if (captures.pendingThrough(api.throughSeq())) {
-          captures.pump(table, boot, &sink, nowMs, api.throughSeq());
+          captures.pump(boot, &sink, nowMs, api.throughSeq());
           return;
         }
         api.refreshReplyHealth();
@@ -40,7 +40,7 @@ class UsbLines {
       return;
     }
     if (prepareEvent()) drain(sink);
-    else captures.pump(table, boot, &sink, nowMs);
+    else captures.pump(boot, &sink, nowMs);
   }
 
  private:
