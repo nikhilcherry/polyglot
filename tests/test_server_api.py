@@ -61,6 +61,7 @@ def test_loopback_role_boundaries_and_end_to_end_exact(tmp_path):
             assert (await post(path, {}, mcp))[0] == 403
             assert (await post(path, {}, human))[1]["draft"]["status"] == "active"
             state = await (await client.get("/api/state")).json()
+            assert state["source"] == "SIMULATED" and state["simulated"] is True
             assert pg.human_token not in json.dumps(state)
             ws = await client.ws_connect("/ws", headers={"Origin": origin})
             assert await ws.receive_json() == state

@@ -198,6 +198,7 @@ class Polyglot:
         return copy.deepcopy(
             {
                 "simulated": self.hub.simulated,
+                "source": self.hub.SOURCE,
                 "connected": self.hub.connected,
                 "build": (self.hub.hello or {}).get("build"),
                 "signals": signals,
