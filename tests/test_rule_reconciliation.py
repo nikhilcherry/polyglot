@@ -226,3 +226,35 @@ def test_recover_only_the_verified_approved_trigger_after_process_death(tmp_path
             assert [row["slot"] for row in node["matchers"]] == ([33] if trigger_type == "matcher" else [])
 
     asyncio.run(go())
+
+
+def test_reconnect_waits_for_orphan_stop_before_reaffirming_rule(tmp_path, monkeypatch):
+    async def go():
+        async with room(tmp_path) as (pg, client, human):
+            approved = await approve(pg, client, human)
+            await pg.experiments.start()
+            await pg.hub.stop()
+            request = pg.hub.request
+            stopping, release = asyncio.Event(), asyncio.Event()
+
+            async def hold_stop(op, **fields):
+                if op == "experiment_stop":
+                    stopping.set()
+                    await release.wait()
+                return await request(op, **fields)
+
+            monkeypatch.setattr(pg.hub, "request", hold_stop)
+            async with pg.mutation:
+                reconnect = asyncio.create_task(pg.connect())
+                try:
+                    await asyncio.wait_for(stopping.wait(), 3)
+                    for result in await projections(client, human, approved["id"]):
+                        assert result["rules"][0]["status"] == "unverified"
+                finally:
+                    release.set()
+                    await reconnect
+            state = await (await client.get("/api/state")).json()
+            assert state["experiment"]["stopped"]
+            assert state["rules"][0]["status"] == "active"
+
+    asyncio.run(go())
