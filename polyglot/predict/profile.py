@@ -276,14 +276,11 @@ def make_profile(captures):
         # No gap can occur, so declare a canonical range that cannot be data.
         gap = [2 * one[1], CAPTURE_IDLE_US - 1]
     else:
-        windows = []
-        for index in range(len(shape) - 1):
-            observed = [gaps[index] for _, gaps in walks]
-            if max(observed) >= CAPTURE_IDLE_US:
-                raise ValueError("a gap reaches the capture idle time")
-            windows.append(_cluster(observed, "gap"))
-        gap = [min(w[0] for w in windows),
-               min(max(w[1] for w in windows), CAPTURE_IDLE_US - 1)]
+        observed = [gap_length for _, gaps in walks for gap_length in gaps]
+        if max(observed) >= CAPTURE_IDLE_US:
+            raise ValueError("a gap reaches the capture idle time")
+        gap = _cluster(observed, "gap")
+        gap[1] = min(gap[1], CAPTURE_IDLE_US - 1)
 
     parts = []
     for index, (has_header, bits) in enumerate(shape):

@@ -15,8 +15,8 @@ every bit that changed in training. Other bits stay constant.
     - a sum, negated sum (this covers inverted sums) or XOR of a contiguous run
       of aligned 4- or 8-bit units, entirely before or after the block, plus a
       constant. The run may cross parts. Units and result use the same bit order.
-* A copied block must have changed in training. A check may have stayed the same
-  if its inputs changed, because it could still change at another temperature.
+* A copied block must have changed in training. At least one checksum input
+  must change in training. The checksum output may stay constant there.
 * Dependencies must lead back to the number field without a cycle.
 
 Why this covers every combination without listing them all
@@ -24,9 +24,11 @@ Why this covers every combination without listing them all
 Build one candidate frame X, then test every component that can be part of a
 complete model. If they all hold on X, and every model that leaves a bit constant
 agrees with X there, following any model's dependencies in order must give X.
-If any test fails, abstain. Deciding which components can take part allows some
-overlapping blocks, which can only add tests. It can't remove one.
+Require a witness with disjoint outputs and acyclic dependencies before making
+a prediction. The consensus check uses a conservative superset of eligible
+components. Any disagreement in that superset results in abstention.
 """
+import re
 import time
 
 from .digest import digest
@@ -36,6 +38,7 @@ from .profile import _frame_timings, is_int, make_profile, raw_timings
 SOLVER_VERSION = 1
 MAX_SEARCH_STEPS = 5_000_000
 MAX_WALL_SECONDS = 20
+MAX_COMPONENTS = 32_768
 MIN_TAUGHT = 3
 MIN_SILENCE_MS = 700
 MAX_TEMPERATURES = 64
@@ -53,6 +56,7 @@ class _Budget:
         self.deadline = time.monotonic() + seconds
         self.next_clock = 0
         self.used = 0
+        self.components = 0
 
     def spend(self, amount=1):
         self.used += amount
@@ -60,8 +64,16 @@ class _Budget:
             raise _Abstain("The search limit was reached before every explanation was checked.")
         if self.used >= self.next_clock:
             self.next_clock = self.used + 1000
-            if time.monotonic() > self.deadline:
-                raise _Abstain("The time limit was reached before every explanation was checked.")
+            self.check_time()
+
+    def check_time(self):
+        if time.monotonic() > self.deadline:
+            raise _Abstain("The time limit was reached before every explanation was checked.")
+
+    def add_component(self):
+        self.components += 1
+        if self.components > MAX_COMPONENTS:
+            raise _Abstain("The component limit was reached before every explanation was checked.")
 
 
 # --- Training evidence -----------------------------------------------------
@@ -70,7 +82,7 @@ def _check_independent(events):
     """Refuse reused events and, where events carry metadata, unsafe ordering."""
     if len({id(event) for event in events}) != len(events):
         raise _Abstain("The same capture was used more than once.")
-    keys = ("experiment", "boot", "seq", "start_ms", "end_ms")
+    keys = ("ev", "experiment", "boot", "seq", "start_ms", "end_ms", "capture_loss")
     present = [tuple(key in event for key in keys) for event in events]
     if len(set(present)) != 1:
         raise _Abstain("Some captures are missing their order or timing details.")
@@ -79,10 +91,12 @@ def _check_independent(events):
         return  # timing-only fixtures and recordings
     if not all(has.values()):
         raise _Abstain("Captures are missing their order or timing details.")
-    if any(type(event[key]) is not str for event in events for key in ("experiment", "boot")):
+    if any(type(event[key]) is not str or not re.fullmatch(r"[0-9a-f]{32}", event[key])
+           for event in events for key in ("experiment", "boot")):
         raise _Abstain("Capture details are invalid.")
-    if any(not is_int(event[key]) or event[key] < 0
-           for event in events for key in ("seq", "start_ms", "end_ms")):
+    if any(not is_int(event[key]) or not lo <= event[key] <= hi
+           for event in events for key, lo, hi in (
+               ("seq", 1, 2**32 - 1), ("start_ms", 0, 2**53 - 1), ("end_ms", 0, 2**53 - 1))):
         raise _Abstain("Capture details are invalid.")
     if len({(event["experiment"], event["boot"]) for event in events}) != 1:
         raise _Abstain("Captures come from different experiments or restarts.")
@@ -167,6 +181,12 @@ class _Component:
         self.cover = _mask(start, width)
         self.needs = needs
 
+    def input_mask(self):
+        if self.rule[0] == "copy":
+            return _mask(self.rule[1], self.width)
+        _, units, unit, _, _ = self.rule
+        return sum(_mask(start, unit) for start in units)
+
     def descriptor(self):
         kind, *rest = self.rule
         rest = [list(x) if type(x) is tuple else x for x in rest]
@@ -234,6 +254,7 @@ class _Search:
         self.varying = _bit_mask(
             i for i in range(self.count) if len({row[i] for row in self.rows}) > 1)
 
+        self.original_fields = {}
         fields = self._fields()
         if not fields:
             raise _Abstain("No supported number pattern fits the taught temperatures. "
@@ -241,11 +262,18 @@ class _Search:
         components = self._components(fields)
         # Each entry is (field, components that can take part in a complete model).
         self.models = []
+        self.witness = None
         for field in fields:
             taking_part = self._participants(field, components)
             if taking_part is not None:
                 self.models.append((field, taking_part))
-        if not self.models:
+                if self.witness is None:
+                    for original in self.original_fields[field.key()]:
+                        witness = self._witness(original, taking_part)
+                        if witness is not None:
+                            self.witness = (original, witness)
+                            break
+        if self.witness is None:
             raise _Abstain("Some changing bits have no supported explanation. "
                            "Check the labels and that only the temperature changed.")
 
@@ -272,6 +300,8 @@ class _Search:
                         if all(v == k * t + c for v, t in zip(values, self.temperatures)):
                             field = self._trim(start, width, msb, k, c)
                             found[field.key()] = field
+                            self.original_fields.setdefault(field.key(), []).append(
+                                _Field(start, width, msb, k, c))
         return [found[key] for key in sorted(found)]
 
     def _trim(self, start, width, msb, k, c):
@@ -333,6 +363,7 @@ class _Search:
                     self.budget.spend()
                     needs = _mask(source, width)
                     if not needs & cover:
+                        self.budget.add_component()
                         found.append(_Component(block, width, needs & self.varying,
                                                 ("copy", source, invert)))
         return found
@@ -383,6 +414,7 @@ class _Search:
                                 constant = (value + sums[0]) & limit
                             else:
                                 constant = (value ^ xors[0]) & limit
+                            self.budget.add_component()
                             found.append(_Component(
                                 block, width, needs,
                                 (kind, chosen, unit, msb, constant)))
@@ -406,7 +438,7 @@ class _Search:
         return known
 
     def _participants(self, field, components):
-        """Components used by some complete model with ``field``, or None."""
+        """Conservative superset of components usable by a complete model."""
         usable = [c for c in components if not c.cover & field.cover]
         if self.varying & ~self._closure(field.cover, usable):
             return None
@@ -430,30 +462,65 @@ class _Search:
 
     # --- Prediction --------------------------------------------------------
 
-    def _candidate(self, temperature):
-        """Evaluate one model completely. The caller checks all the others."""
-        field, components = self.models[0]
-        chosen, known = [], field.cover
-        progress = True
-        while progress:
-            progress = False
-            for component in components:
+    def _witness(self, field, components):
+        """Find one disjoint, acyclic explanation of every varying bit.
+
+        Select disjoint output blocks first. For each partition, choose rules
+        in dependency order, counting every input bit (even ones constant in
+        training). Bits outside the chosen outputs are known constants or part
+        of the number field. Optional outputs constant in every training row
+        can be left constant when constructing a single witness.
+        """
+        by_cover = {}
+        for c in components:
+            self.budget.spend()
+            if c.cover & self.varying and not c.cover & field.cover:
+                by_cover.setdefault(c.cover, {}).setdefault(c.input_mask(), c)
+
+        def ordered_rules(selected, outputs):
+            chosen = []
+            pending = list(selected)
+            while pending:
+                unresolved = []
+                for cover in pending:
+                    for inputs, component in by_cover[cover].items():
+                        self.budget.spend()
+                        if not inputs & outputs:
+                            chosen.append(component)
+                            outputs ^= cover
+                            break
+                    else:
+                        unresolved.append(cover)
+                if len(unresolved) == len(pending):
+                    return None
+                pending = unresolved
+            return chosen
+
+        def cover_rest(outputs, selected):
+            self.budget.spend()
+            missing = self.varying & ~(field.cover | outputs)
+            if not missing:
+                return ordered_rules(selected, outputs)
+            first_bit = missing & -missing
+            for cover in by_cover:
                 self.budget.spend()
-                if not component.needs & ~known and component.cover & ~known:
-                    chosen.append(component)
-                    known |= component.cover
-                    progress = True
+                if first_bit & cover and not outputs & cover:
+                    result = cover_rest(outputs | cover, (*selected, cover))
+                    if result is not None:
+                        return result
+            return None
+
+        return cover_rest(0, ())
+
+    def _candidate(self, temperature):
+        """Evaluate the verified witness once in dependency order."""
+        field, components = self.witness
         bits = list(self.rows[0])
         bits[field.start:field.start + field.width] = field.compute(temperature)
-        for _ in range(len(chosen) + 1):
-            before = list(bits)
-            for component in chosen:
-                self.budget.spend()
-                bits[component.start:component.start + component.width] = (
-                    component.compute(bits))
-            if bits == before:
-                return bits
-        raise _Abstain("The supported explanations don't settle on one signal.")
+        for component in components:
+            self.budget.spend()
+            bits[component.start:component.start + component.width] = component.compute(bits)
+        return bits
 
     def disagreements(self, temperature, bits):
         """Count conflicts with ``bits`` over every participating component."""
@@ -493,12 +560,19 @@ class _Search:
                 for start, length in self.parts], 0
 
     def model_hash(self):
-        """Hash of the constant bits and every consistent explanation."""
+        """Bind the field candidates, rule descriptors and base training values."""
         models = []
+        rule_hashes = {}
         for field, components in self.models:
-            start, width, msb, k, c = field.key()
-            descriptors = sorted((x.descriptor() for x in components), key=repr)
-            models.append({"field": [start, width, msb, k, c], "derived": descriptors})
+            for c in components:
+                self.budget.spend()
+                if c not in rule_hashes:
+                    rule_hashes[c] = digest(c.descriptor())
+            models.append({
+                "field": field.key(),
+                "original_fields": sorted(f.key() for f in self.original_fields[field.key()]),
+                "derived": digest(sorted(rule_hashes[c] for c in components)),
+            })
         return digest({
             "solver_version": SOLVER_VERSION,
             "parts": self.lengths,
@@ -563,8 +637,10 @@ def _solve(training, target, steps, seconds):
         if parts is None:
             return _abstain("More than one supported explanation fits, and they "
                             "predict different signals.", _suggest(search, target))
+        model_hash = search.model_hash()
+        budget.check_time()
         return {"status": "PREDICTED", "parts": parts, "profile": profile,
-                "model_hash": search.model_hash()}
+                "model_hash": model_hash}
     except _Abstain as reason:
         suggestion = None
         if type(training) is dict and len(training) < MIN_TAUGHT:
@@ -593,6 +669,7 @@ def build_matcher(training, lo, hi):
     if hi - lo + 1 > MAX_ROWS:
         raise ValueError("a matcher can cover at most 16 temperatures")
     try:
+        budget = _Budget(MAX_SEARCH_STEPS, MAX_WALL_SECONDS)
         profile, frames = _read_training(training)
         if lo < min(frames) or hi > max(frames):
             raise ValueError("the range goes outside the taught temperatures")
@@ -604,13 +681,13 @@ def build_matcher(training, lo, hi):
             parts = frames.get(temperature)
             if parts is None:
                 if search is None:
-                    search = _Search(profile, frames,
-                                     _Budget(MAX_SEARCH_STEPS, MAX_WALL_SECONDS))
+                    search = _Search(profile, frames, budget)
                 parts, _ = search.predict(temperature)
                 if parts is None:
                     raise ValueError(
                         f"{temperature}°C can't be predicted: the explanations disagree")
             rows.append((temperature, parts))
+        budget.check_time()
     except _Abstain as reason:
         raise ValueError(f"the matcher can't be built: {reason}") from None
     return encode_matcher(profile, rows)

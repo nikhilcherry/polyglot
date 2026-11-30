@@ -232,6 +232,14 @@ def test_unstable_header_and_gap_are_refused():
                               for x in (8000, 8000, 12000)])
 
 
+def test_distinct_separator_clusters_cannot_share_one_gap_window():
+    raw = _capture(["011", "011", "011"])
+    separators = [i for i, duration in enumerate(raw["timings"]) if duration == 8000]
+    raw["timings"][separators[1]] = 18000
+    with pytest.raises(ValueError, match="gap"):
+        predict.make_profile([raw])
+
+
 # --- Matcher ---------------------------------------------------------------
 
 def _rows():

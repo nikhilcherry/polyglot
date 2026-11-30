@@ -181,6 +181,12 @@ def test_search_limit_abstains():
     assert result["status"] == "ABSTAIN" and "time limit" in result["reason"]
 
 
+def test_component_limit_abstains_instead_of_dropping_hypotheses(monkeypatch):
+    monkeypatch.setattr(solver, "MAX_COMPONENTS", 1)
+    result = predict.solve(teach(complemented), 25)
+    assert result["status"] == "ABSTAIN" and "component limit" in result["reason"]
+
+
 def test_public_limits_also_apply_to_the_matcher(monkeypatch):
     monkeypatch.setattr(solver, "MAX_SEARCH_STEPS", 100)
     with pytest.raises(ValueError, match="search limit"):
@@ -245,7 +251,13 @@ def test_event_metadata_is_checked():
     broken(lambda t: t[21][1].update(capture_loss=True))
     broken(lambda t: t[21][1].update(overflow=True))
     broken(lambda t: t[21][1].update(seq=True))
+    broken(lambda t: t[18][0].update(seq=0))
+    broken(lambda t: t[28][1].update(seq=2**32))
+    broken(lambda t: t[28][1].update(end_ms=2**53))
+    for event_details in ({"boot": "not-a-boot-id"}, {"experiment": ""}):
+        broken(lambda t: [event.update(event_details) for pair in t.values() for event in pair])
     broken(lambda t: t[21][1].pop("seq"))
+    broken(lambda t: [event.pop("capture_loss") for pair in t.values() for event in pair])
 
     exact = copy.deepcopy(good)
     exact[21][1]["start_ms"] = exact[21][0]["end_ms"] + 700
@@ -399,3 +411,35 @@ def test_dependency_results_do_not_depend_on_the_cache():
                 if not c.needs & ~before and not search.varying & ~after:
                     expected.add(repr(c.descriptor()))
             assert {repr(c.descriptor()) for c in kept} == expected
+
+
+def test_covering_every_bit_may_still_require_overlapping_or_cyclic_rules():
+    # A copy into the lower nibble makes a third block available. That third
+    # block allows a checksum to cover the entire byte. A proper model has to
+    # choose the nibble or the byte; choosing both would overwrite the nibble.
+    search = solver._Search.__new__(solver._Search)
+    search.budget = solver._Budget(10000, 10)
+    field = solver._Field(0, 4, False, 1, 0)
+    search.varying = solver._bit_mask([0, 8, 12, 16])
+    lower = solver._Component(8, 4, 1, ("copy", 0, 0))
+    other = solver._Component(16, 4, 1 << 8, ("copy", 8, 0))
+    entire = solver._Component(8, 8, 1 << 16, ("sum", (16,), 4, False, 0))
+    components = [lower, other, entire]
+    assert not search.varying & ~search._closure(field.cover, components)
+    assert search._witness(field, components) is None
+
+    # A distinct rule making the other block from the field resolves the cycle.
+    root_copy = solver._Component(16, 4, 1, ("copy", 0, 0))
+    assert search._witness(field, [*components, root_copy]) == [root_copy, entire]
+
+
+def test_witness_dependency_order_counts_unchanged_input_bits():
+    search = solver._Search.__new__(solver._Search)
+    search.budget = solver._Budget(10000, 10)
+    field = solver._Field(0, 4, False, 1, 0)
+    search.varying = solver._bit_mask([0, 8, 16])
+    # Each checksum takes the changing field and the training-constant high
+    # nibble of the other byte. Checking only varying dependencies misses this.
+    left = solver._Component(8, 8, 1, ("sum", (0, 20), 4, False, 0))
+    right = solver._Component(16, 8, 1, ("sum", (0, 12), 4, False, 0))
+    assert search._witness(field, [left, right]) is None
