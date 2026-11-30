@@ -49,6 +49,33 @@ step 3
 flock /tmp/polyglot-pio.lock "$pio" test -d firmware/node -e native | tee "$out/native-tests.txt"
 step 4
 flock /tmp/polyglot-pio.lock "$python" -m polyglot.predict.evaluate synthetic --output "$out/synthetic-report.json"
+# Reconcile the public evidence with this run, including encoders with no data.
+"$python" - "$out/synthetic-report.json" <<'PUBLISHED'
+import csv
+import json
+import sys
+from pathlib import Path
+
+report = json.loads(Path(sys.argv[1]).read_text())
+fields = ("right", "wrong", "abstain", "unusable", "error")
+observed = {}
+for condition in report["conditions"]:
+    prefix = (" ".join(map(str, condition["taught"])), str(condition["noise_percent"]),
+              str(condition["bias_us"]), str(condition["seed"]))
+    for encoder in condition["encoders"]:
+        key = (*prefix, encoder["encoder"])
+        if key in observed:
+            raise SystemExit(f"Repeated synthetic condition: {key}")
+        observed[key] = tuple(encoder["counts"].get(name, 0) for name in fields)
+with Path("docs/evidence/synthetic-by-encoder.csv").open(newline="") as evidence:
+    for row in csv.DictReader(evidence):
+        key = tuple(row[name] for name in ("taught_celsius", "noise_percent", "mark_bias_us", "seed", "encoder"))
+        if observed.pop(key, None) != tuple(int(row[name]) for name in fields):
+            raise SystemExit(f"Published encoder counts differ from the measured run: {key}")
+if observed:
+    raise SystemExit(f"Missing published encoder rows: {len(observed)}")
+print("Published per-encoder counts match the measured run.")
+PUBLISHED
 step 5
 flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -e polyglot -j 2 | tee "$out/two-node-build.txt"
 step 6
