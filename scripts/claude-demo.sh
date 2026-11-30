@@ -46,9 +46,8 @@ def inventory(event):
     if (not isinstance(servers, list) or len(servers) != 1 or
             servers[0] != {"name": "polyglot", "status": "connected"}):
         return False
-    # --bare and --safe-mode both document managed hook exemptions. Absence of
-    # an effective hook inventory leaves that capability unverified.
-    return all(event.get(key) == [] for key in ("agents", "skills", "plugins", "slash_commands", "hooks"))
+    return (all(event.get(key) == [] for key in ("agents", "skills", "plugins", "slash_commands"))
+            and event.get("hooks", []) == [])
 
 
 async def check_local(directory):
@@ -65,6 +64,20 @@ async def check_local(directory):
         print("Polyglot stdio and local daemon verified (" + health.data["source"] + ").", flush=True)
 
 
+async def probe_output(argv, directory, env=None):
+    probe = await asyncio.create_subprocess_exec(*argv, cwd=directory, env=env,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    try:
+        out, _ = await asyncio.wait_for(probe.communicate(), 8)
+    finally:
+        if probe.returncode is None:
+            probe.kill()
+            await probe.wait()
+    if probe.returncode or len(out) > 131072:
+        raise ValueError("CLI preflight unavailable")
+    return out
+
+
 async def run(directory, sentence):
     binary = shutil.which("claude")
     if not binary:
@@ -73,43 +86,48 @@ async def run(directory, sentence):
     # out of the Claude process. Auth is inherited only at human launch time.
     env = {"PATH": os.defpath, "HOME": directory, "CLAUDE_CONFIG_DIR": directory,
            "TMPDIR": directory, "LANG": "C.UTF-8"}
-    args = ["--bare", "--restricted", "--safe-mode", "--tools", "", "--no-chrome",
-            "--disable-slash-commands", "--setting-sources", "", "--strict-mcp-config",
-            "--permission-mode", "dontAsk", "--permission-prompts", "none", "--agents", "{}",
-            "--settings", '{"disableAllHooks":true,"enabledPlugins":{}}', "--no-session-persistence",
+    common = ["--bare", "--restricted", "--safe-mode", "--no-chrome",
+              "--disable-slash-commands", "--setting-sources", "", "--strict-mcp-config",
+              "--settings", '{"disableAllHooks":true,"enabledPlugins":{}}']
+    args = [*common, "--tools", "", "--permission-mode", "dontAsk", "--permission-prompts", "none",
+            "--agents", "{}", "--no-session-persistence",
             "--mcp-config", json.dumps({"mcpServers": {"polyglot": {"type": "stdio",
                                       "command": env_command, "args": server_args}}}),
             "--allowedTools", ",".join(sorted(expected)), "--print", "--verbose",
             "--input-format", "stream-json", "--output-format", "stream-json"]
     for flag, check in (("--version", lambda s: s.strip() == "2.1.332 (Claude Code)"),
                         ("--help", lambda s: all(f in s for f in args if f.startswith("--")))):
-        probe = await asyncio.create_subprocess_exec(binary, flag, cwd=directory, env=env,
-                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
-        try:
-            output, _ = await asyncio.wait_for(probe.communicate(), 8)
-        finally:
-            if probe.returncode is None:
-                probe.kill()
-                await probe.wait()
-        if probe.returncode or not check(output.decode()):
+        output = await probe_output([binary, flag], directory, env)
+        if not check(output.decode()):
             raise ValueError("unknown CLI configuration")
-    help_text = " ".join(output.decode().lower().split())
-    if ("hooks of managed plugins still apply" in help_text
-            or "hooks of your organization's managed plugins are unaffected" in help_text):
-        # Managed startup hooks may execute before the inventory message. A
-        # post-start inventory cannot undo that side effect.
-        sys.exit("Claude inventory UNVERIFIED. This CLI permits managed startup hooks. No session started.")
-    # A missing or reworded exemption is not evidence that startup is isolated.
-    # The audited real CLI has no such guarantee. The local test shim can
-    # explicitly attest to running no hooks before its inventory handshake.
-    if "all startup hooks, including managed hooks, are disabled" not in help_text:
-        raise ValueError("no pre-session hook isolation guarantee")
-    if sys.platform != "linux" or Path("/etc/claude-code").exists():
-        raise ValueError("managed configuration requires independent review")
-    # Leave credential values to the installed CLI. The MCP child starts with
-    # an empty environment, and no credential is recorded in argv or config.
+    # --bare skips settings hooks, installed-plugin hooks and plugin sync. Its
+    # documented exception is managed-plugin hooks. Query the installed CLI's
+    # plugin registry before creating a session; even a built-in enabled plugin
+    # makes the requested plugin-free stage environment unverified.
     cleared = [arg for key in os.environ if key != "ANTHROPIC_API_KEY" for arg in ("-u", key)]
     isolated = [f"{key}={value}" for key, value in env.items()]
+    plugin_args = [binary, *common, "plugin", "list", "--json"]
+    if sentence == "--check":
+        # No credential or session needed for the offline configuration check.
+        raw = await probe_output(plugin_args, directory, env)
+    else:
+        raw = await probe_output([env_command, *cleared, *isolated, *plugin_args], directory)
+    plugins = json.loads(raw)
+    if not isinstance(plugins, list) or any(
+            not isinstance(p, dict) or type(p.get("enabled")) is not bool for p in plugins):
+        raise ValueError("unrecognized plugin inventory")
+    enabled = sum(p["enabled"] for p in plugins)
+    if enabled:
+        reason = f"CLI reports {enabled} enabled plugin(s) in the isolated profile."
+    elif sys.platform != "linux" or Path("/etc/claude-code").exists():
+        reason = "Effective managed startup settings could not be established on this host."
+    else:
+        reason = ""
+    if sentence == "--check":
+        print("Live Claude inventory UNVERIFIED. No model session started.", reason)
+        return
+    if reason:
+        sys.exit("Claude inventory UNVERIFIED. " + reason + " No session started.")
     proc = await asyncio.create_subprocess_exec(env_command, *cleared, *isolated, binary, *args, cwd=directory,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=2**20)
@@ -158,9 +176,6 @@ async def main():
             await asyncio.wait_for(check_local(directory), 30)
         except Exception:
             sys.exit("Polyglot unavailable or stdio inventory unexpected. Demo stopped.")
-        if sys.argv[2] == "--check":
-            print("Live Claude inventory UNVERIFIED. No model session started.")
-            return
         try:
             await run(directory, sys.argv[2])
         except Exception:

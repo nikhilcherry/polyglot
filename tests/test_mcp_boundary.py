@@ -204,7 +204,7 @@ def test_launcher_verifies_before_any_user_prompt(tmp_path):
     binary.mkdir()
     fixture = tmp_path / "startup"
     observed = tmp_path / "observed"
-    managed = tmp_path / "managed-help"
+    managed = tmp_path / "enabled-plugin"
     started = tmp_path / "started"
     fake = binary / "claude"
     fake.write_text("#!" + sys.executable + "\n" + r'''
@@ -217,10 +217,9 @@ elif "--help" in sys.argv:
     print("--bare --restricted --safe-mode --tools --no-chrome --disable-slash-commands --setting-sources "
           "--strict-mcp-config --permission-mode --permission-prompts --agents --settings --no-session-persistence "
           "--mcp-config --allowedTools --print --verbose --input-format --output-format")
-    if Path(MANAGED).exists():
-        print("Admin-managed (policy) settings and the hooks of managed plugins still apply.")
-    else:
-        print("All startup hooks, including managed hooks, are disabled in this no-model fixture.")
+    print("Admin-managed (policy) settings and the hooks of managed plugins still apply.")
+elif sys.argv[-3:] == ["plugin", "list", "--json"]:
+    print(json.dumps([{"enabled": True}] if Path(MANAGED).exists() else []))
 else:
     Path(STARTED).touch()
     event = json.loads(input())
@@ -253,14 +252,14 @@ else:
                     "mcp_servers": [{"name": "polyglot", "status": "connected"}]}
             managed.touch()
             code, output = await run(url, "A stage sentence")
-            assert code and "managed startup hooks" in output and not started.exists()
+            assert code and "1 enabled plugin" in output and not started.exists()
             managed.unlink()
             for payload in [
                 {**init, "tools": [*init["tools"], "Bash"]},
                 {**init, "mcp_servers": [*init["mcp_servers"], {"name": "other", "status": "connected"}]},
                 {**init, "hooks": ["managed"]},
                 {**init, "connectors": [{"tools": ["browser"]}]},
-                {k: v for k, v in init.items() if k != "hooks"},
+                {k: v for k, v in init.items() if k != "plugins"},
                 {"type": "assistant", "message": {"role": "assistant", "content": json.dumps(init)}},
             ]:
                 fixture.write_text(json.dumps(payload))
