@@ -4,6 +4,10 @@ Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips W
 
 **Pre-event build in progress. Hardware NO-GO.** Local tests have exercised both approved rules across two compiled C++ nodes and three loopback bulbs. The four-step stage page runs on loopback. The final clean-checkout review is pending. See the [feature status](docs/STATUS.md) and [build log](docs/BUILD_LOG.md).
 
+![The simulated 24°C check shows a 48-bit match on attempt three. The earlier mismatch and already-heard attempt remain visible.](docs/evidence/first-press-comparison.png)
+
+The judge gets to see every attempt. Here the third check matched all 48 bits, and the two earlier outcomes remain on screen.
+
 ## Development setup on Linux
 
 Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). The browser test needs Chrome or Chromium on PATH. Set POLYGLOT_CHROME to its executable path if needed. The full verification suite also checks the `claude` executable on PATH, pinned to Claude Code 2.1.332. The simulator and offline parser run without Claude or provider credentials. Run the commands in the repository root. The first dependency installation and firmware build require internet access.
