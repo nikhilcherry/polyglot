@@ -55,12 +55,11 @@ class Polyglot:
 
     async def connect(self):
         await self.hub.start()
-        node = await self.ordered("list", reconcile_rules=True)
+        node = await self.ordered("list")
         new_session = self.connection != self.hub.connection_id
         if new_session:
             self.experiments.invalidate("reconnected")
             self.last_rx_end = None
-            self.connection = self.hub.connection_id
         orphan = node["experiment"]
         exp = self.experiments.exp
         if orphan and (new_session or not exp or exp["status"] != "running" or exp["id"] != orphan):
@@ -70,7 +69,10 @@ class Polyglot:
             self.save()
             await self.ordered("experiment_stop", experiment=orphan)
             self.experiments.exp["stopped"] = True
-            await self.ordered("list", reconcile_rules=True)
+            node = await self.ordered("list")
+        if healthy(node):
+            self.rules.reconcile(node)
+        self.connection = self.hub.connection_id
 
     async def start(self):
         try:
