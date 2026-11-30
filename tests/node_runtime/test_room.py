@@ -98,6 +98,7 @@ def test_restart_without_laptop_confirms_three_loopback_bulbs(native_room, tmp_p
                     await hub.press(waveform)
                     await pg.ordered("list")
                 condition = {"trigger": "call_button"}
+                negative = [waveform[:25]]  # One Sony frame cannot establish a complete press.
                 slot = 1
             else:
                 remote = SimAC()
@@ -120,6 +121,8 @@ def test_restart_without_laptop_confirms_three_loopback_bulbs(native_room, tmp_p
                 await post("/api/experiment/stop", {}, human)
                 condition = {"range": {"below": 24}}
                 waveform = remote.frame(22).timings
+                negative = [remote.frame(24).timings, remote.frame(22, fan=3).timings,
+                            remote.frame(22, mode="heat").timings, remote.frame(22, power=False).timings]
                 slot = 33
             draft = (await post("/api/rules/propose", {**condition, "action": "amma_light_on"}, tool))["draft"]
             assert draft["status"] == "pending"
@@ -141,7 +144,8 @@ def test_restart_without_laptop_confirms_three_loopback_bulbs(native_room, tmp_p
             child = await asyncio.create_subprocess_exec(
                 *args, "existing", *ports, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             )
-            out, _ = await asyncio.wait_for(child.communicate(b"P " + wave(waveform)), 10)
+            physical = b"".join(b"P " + wave(control) for control in [*negative, waveform])
+            out, _ = await asyncio.wait_for(child.communicate(physical), 10)
             assert child.returncode == 0
         finally:
             server.cancel()
