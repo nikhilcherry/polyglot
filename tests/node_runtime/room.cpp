@@ -1,5 +1,5 @@
-// Linux software-in-the-loop fixture. U carries unmodified USB bytes, P carries
-// a human's simulated GPIO waveform, and W advances the virtual board clocks.
+// Linux software-in-the-loop fixture. U carries unmodified USB bytes and P carries
+// a human's simulated GPIO waveform. Each input advances the virtual board clocks.
 // Only this test executable understands the envelope. Its IP is fixed to loopback.
 #include "app/finale_usb.h"
 #include "common/sim_medium.h"

@@ -1,108 +1,122 @@
+"""Original core guarantees exercised through the finale's receive-only interfaces."""
 import asyncio
 
 import pytest
+from aiohttp.test_utils import TestClient, TestServer
 
-from polyglot import nlrule
-from polyglot.daemon import Polyglot
+from polyglot import nlrule, protocol
+from polyglot.daemon import Polyglot, make_app
 from polyglot.hub import SimHub
-from polyglot.protocol import Code, Signal, decode, encode
-from polyglot.rules import CompiledRule, RuleEngine
-from polyglot.safety import judge_captures
+from polyglot.rules import TriggerEngine
+from polyglot.simnode import SimClock
+from polyglot.simremote import SimCallButton
 
-BELL = Code("rf433", "EV1527", "0x5A3C1", "0x8")
-MUTE = Code("ir", "NEC", "0x04", "0x09")
-
-
-def run(coro):
-    return asyncio.run(coro)
+CALL = SimCallButton.CODE
+OTHER = {**CALL, "value": "0xA91"}
+RULE = [1, 1, 1, 2, 240, 1]
 
 
 def test_wire_roundtrip():
-    m = {"op": "tx", **MUTE.to_dict()}
-    assert decode(encode(m)) == m
-    assert decode(b"boot: debug text") is None
+    session = "a" * 32
+    line = protocol.encode_request("code_put", 7, session, slot=1, code=CALL)
+    assert protocol.parse_request(line.rstrip(b"\n")) == {
+        "op": "code_put", "req": 7, "session": session, "slot": 1, "code": CALL,
+    }
+    for data in (b"boot: debug text", b'{"op":"tx","req":1}'):
+        with pytest.raises(protocol.ProtocolError):
+            protocol.parse_request(data)
 
 
-def test_fixed_code_accepted_rolling_refused():
-    assert judge_captures(BELL, BELL).ok
-    v = judge_captures(Code("rf433", "KeeLoq", "0x1111111", "0xAAAA0001"), Code("rf433", "KeeLoq", "0x2222222", "0xBBBB0002"))
-    assert not v.ok and "rolling" in v.reason.lower()
-    assert not judge_captures(MUTE, Code("ir", "NEC", "0x04", "0x08")).ok  # two different buttons
+def test_fixed_code_accepted_rolling_refused(tmp_path):
+    async def case():
+        pg = Polyglot(SimHub(clock=SimClock(manual=True)), tmp_path)
+        await pg.connect()
+        try:
+            for i, (label, second, accepted) in enumerate([
+                ("mixed", OTHER, False), ("call_button", CALL, True),
+            ]):
+                await pg.learn(label)
+                for j, code in enumerate((CALL, second)):
+                    start = i * 3000 + j * 1000
+                    await pg.on_event({"ev": "rx", "node": "A", "seq": None, "code": code,
+                                       "start_ms": start, "end_ms": start + 50, "repeat": False})
+                assert (label in pg.store.state["signals"]) is accepted
+            with pytest.raises(protocol.ProtocolError):
+                protocol.validate_code({"proto": "KeeLoq", "bits": 32, "value": "0x11111111"})
+        finally:
+            await pg.close()
+    asyncio.run(case())
 
 
 def test_engine_matches_and_debounces():
-    e = RuleEngine()
-    e.put(CompiledRule(1, BELL, [{"tx": MUTE.to_dict()}]))
-    assert [r.id for r in e.match(BELL, now=100.0)] == [1]
-    assert e.match(BELL, now=100.3) == []  # same press repeating on air
-    assert [r.id for r in e.match(BELL, now=102.0)] == [1]
-    assert e.match(MUTE, now=103.0) == []
+    e = TriggerEngine({1: CALL}, {}, {1: RULE})
+    assert e.observe(1000, 1020, CALL, None).rule == 1
+    assert e.observe(1300, 1320, CALL, None).gated
+    assert e.observe(2100, 2120, CALL, None).rule == 1
+    assert not e.observe(3100, 3120, OTHER, None).fired
 
 
 def test_nl_parser_uses_only_taught_names():
-    sigs = [Signal("doorbell", "trigger", BELL, 0), Signal("tv_mute", "action", MUTE, 0)]
-    p = nlrule.parse("When the doorbell rings, mute the TV, switch on the hall light and tell Amma someone is at the door", sigs)
-    assert p == {"when": "doorbell", "then": ["tv_mute", "light_on"], "say": "Someone is at the door"}
+    sentence = "When the call button is pressed, turn on Amma's light"
+    assert nlrule.parse(sentence, ["call_button"]) == {"trigger": "call_button", "action": "amma_light_on"}
     with pytest.raises(ValueError):
-        nlrule.parse("When the doorbell rings, unlock the front door", sigs)
+        nlrule.parse(sentence, [])
+    with pytest.raises(ValueError):
+        nlrule.parse("When the call button is pressed, unlock the front door", ["call_button"])
 
 
-async def _learn(pg, hub, name, kind, device, presses=2):
-    await pg.learn_start(name, kind)
-    for _ in range(presses):
-        await hub.press(device)
-        await asyncio.sleep(1.05)  # past the hub's debounce
-    return pg.learning
+async def learn_and_propose(client, hub):
+    tool = {"X-Polyglot-Client": "mcp"}
+    resp = await client.post("/api/learn", json={"name": "call_button"}, headers=tool)
+    assert resp.status == 200
+    for _ in range(2):
+        hub.clock.advance(1000)
+        await hub.press("call_button")
+        fence = await hub.request("list")
+        await hub.wait_consumed(fence.event_cursor)
+    resp = await client.post("/api/rules/propose", json={"trigger": "call_button", "action": "amma_light_on"},
+                             headers=tool)
+    assert resp.status == 200
+    draft = (await resp.json())["draft"]
+    assert draft["status"] == "pending" and not (await hub.request("list"))["rules"]
+    return "/api/drafts/" + draft["id"] + "/approve"
 
 
 def test_end_to_end_on_simulated_hub(tmp_path):
-    async def go():
-        hub = SimHub()
-        pg = Polyglot(hub, tmp_path)
-        await hub.start()
-        assert (await _learn(pg, hub, "doorbell", "trigger", "doorbell"))["status"] == "saved"
-        assert (await _learn(pg, hub, "tv_mute", "action", "tv_mute"))["status"] == "saved"
-        hub.room["tv"]["muted"] = False
-        # car keys are refused
-        assert (await _learn(pg, hub, "car", "trigger", "car_key"))["status"] == "refused"
-        assert "car" not in pg.signals
-        # the model can only send taught names
-        with pytest.raises(ValueError):
-            await pg.send_signal("garage_door", physical_ok=False)
-        with pytest.raises(PermissionError):
-            await pg.send_signal("light_on", physical_ok=False)
-        # draft -> needs physical confirmation -> stored on hub
-        d = await pg.propose("doorbell", ["tv_mute", "light_on"], "Someone is at the door", "test")
-        assert d["physical"] and not hub.engine.rules
-        with pytest.raises(PermissionError):
-            await pg.approve(d["id"], physical_ok=False)
-        await pg.approve(d["id"], physical_ok=True)
-        assert len(hub.engine.rules) == 1
-        # now the hub runs it with nothing else involved
-        await asyncio.sleep(1.05)
-        await hub.press("doorbell")
-        assert hub.room["tv"]["muted"] is True
-        assert hub.room["light"]["on"] is True
-        assert hub.room["speaker"]["last"] == "Someone is at the door"
-        assert any(e["kind"] == "fired" for e in pg.log)
-    run(go())
+    async def case():
+        path = tmp_path / "nodes"
+        hub = SimHub(node_dir=path, clock=SimClock(manual=True))
+        pg = Polyglot(hub, tmp_path / "server")
+        async with TestClient(TestServer(make_app(pg), host="127.0.0.1")) as client:
+            approve = await learn_and_propose(client, hub)
+            denied = await client.post("/api/send", json={"name": "garage_door"}, headers={"X-Polyglot-Client": "mcp"})
+            assert denied.status == 400
+            human = {"Origin": str(client.make_url("/")).rstrip("/"), "X-Polyglot-Human": pg.human_token}
+            assert (await (await client.post(approve, json={}, headers=human)).json())["draft"]["status"] == "active"
+            assert (await hub.request("list"))["rules"] == [RULE]
+        # A new pair of simulated nodes boots using only its own storage.
+        offline = SimHub(node_dir=path, clock=SimClock(manual=True))
+        offline.clock.advance(8000)
+        await offline.press("call_button", repeats=2)
+        await offline.settle()
+        assert offline.net.all_on()
+        assert all(b.log.count(("setPilot", True)) == 1 for b in offline.net.bulbs.values())
+        assert all(not b.log for b in offline.net.unlisted.values())
+    asyncio.run(case())
 
 
 def test_approval_endpoint_requires_the_page_token(tmp_path):
-    from aiohttp.test_utils import TestClient, TestServer
-
-    from polyglot.daemon import make_app
-
-    async def go():
-        hub = SimHub()
+    async def case():
+        hub = SimHub(clock=SimClock(manual=True))
         pg = Polyglot(hub, tmp_path)
-        pg.signals["doorbell"] = Signal("doorbell", "trigger", BELL, 0)
-        pg.signals["tv_mute"] = Signal("tv_mute", "action", MUTE, 0)
-        async with TestClient(TestServer(make_app(pg))) as c:
-            r = await c.post("/api/rules/propose", json={"when": "doorbell", "then": ["tv_mute"]})
-            did = (await r.json())["id"]
-            r = await c.post(f"/api/drafts/{did}/approve", json={})  # what a model/client without the page could do
-            assert r.status == 403
-            r = await c.post(f"/api/drafts/{did}/approve", json={}, headers={"X-Polyglot-Human": pg.human_token})
-            assert r.status == 200 and (await r.json())["status"] == "approved"
-    run(go())
+        async with TestClient(TestServer(make_app(pg), host="127.0.0.1")) as client:
+            approve = await learn_and_propose(client, hub)
+            origin = str(client.make_url("/")).rstrip("/")
+            for headers in ({}, {"Origin": origin}, {"X-Polyglot-Client": "mcp"}):
+                assert (await client.post(approve, json={}, headers=headers)).status == 403
+            assert not (await hub.request("list"))["rules"]
+            headers = {"Origin": origin, "X-Polyglot-Human": pg.human_token}
+            reply = await client.post(approve, json={}, headers=headers)
+            assert reply.status == 200 and (await reply.json())["draft"]["status"] == "active"
+            assert (await hub.request("list"))["rules"] == [RULE]
+    asyncio.run(case())
