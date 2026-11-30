@@ -2,7 +2,7 @@
 
 Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips WiZ lights. The finale design gives Claude an MCP interface to run a prediction experiment and propose a rule. A person checks the signal and approves the exact rule. Node A listens for the trigger, and Node B controls the listed bulbs.
 
-**Pre-event build in progress. Hardware NO-GO.** Local tests have exercised both approved rules across two compiled C++ nodes and three loopback bulbs. The four-step stage page runs on loopback. The final clean-checkout review is pending. See the [feature status](docs/STATUS.md) and [build log](docs/BUILD_LOG.md).
+**Software verified locally. Hardware NO-GO.** A fresh checkout passed 574 Python and host tests, 152 DriveLink checks, the public and sealed prediction benchmarks, and all firmware builds. Both simulator demos passed ten consecutive clean runs. Compiled C++ nodes restarted from their own storage and operated three loopback bulbs after the laptop server stopped. See the [feature status](docs/STATUS.md) and [build log](docs/BUILD_LOG.md).
 
 ![The simulated 24°C check shows a 48-bit match on attempt three. The earlier mismatch and already-heard attempt remain visible.](docs/evidence/first-press-comparison.png)
 

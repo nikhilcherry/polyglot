@@ -1,6 +1,6 @@
 # Polyglot finale status
 
-Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. Hardware is NO-GO. The choice of real demo is UNDECIDED because no real AC recordings were available.
+Start status PREBUILD_ALLOWED. The software release is on the local finale-build branch. Hardware is NO-GO. The choice of real demo is UNDECIDED because no real AC recordings were available.
 
 | Feature | Status | Evidence |
 |---|---|---|
@@ -17,7 +17,9 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 | Four-step stage page and repeated demo flows | SIMULATED | f756fdc browser verification at three viewports, d835971 ten clean HTTP runs per demo, 14e209d visible retry history |
 | Restricted MCP and stage sentences | LOCAL TEST | 3347ef7 for MCP and offline sentences. At 3f8c298 the installed Claude client exposed exactly thirteen callable tools. The active model context and outbound schemas were verified with a loopback endpoint. Ten live provider sessions remain UNVERIFIED |
 | Recording importer, frozen synthetic benchmarks and negative controls | LOCAL TEST | 2ba4f03, 14 benchmark conditions and 149 negative controls. Real recording NOT DONE. Final sealed check at e0769d6 returned 82 right and 14 abstentions |
-| Final clean-copy check and human bench | NOT BUILT | Final review and human measurements pending |
+| Clean-copy release verification | LOCAL TEST | Independent non-hardlinked clone of 6eaba12 completed all nine gates using the README and its own Python and PlatformIO installations |
+| External 2.4 GHz Wi-Fi, optional B-hosted Wi-Fi and three physical bulbs | COMPILED | Both firmware images built. Only loopback peers have been exercised. Human hardware check pending |
+| Actual remote recordings and human stage qualification | NOT BUILT | Recording importer and bench procedure are available. No supplied recordings, field measurements or completed human runs |
 
 Each checkpoint records its subject or its preceding input commit. Resolve the exact checkpoint commit with git log. A document never needs to contain its own commit hash.
 
@@ -85,3 +87,13 @@ Phase 5 complete. Three independent reviewers reported on `f206eeb`. The native 
 
 
 Phase 6 began on `6eaba12` after the first sealed scoring run reproduced its target-level report. Three final Codex workflows started together, `/root/final_fresh`, `/root/final_doctor` and `/root/final_judge`. Cumulative count 46, comprising 40 Codex workflows and the six earlier Claude sessions. Three initial builder sessions failed at a service limit. An additional reviewer supplied its full written result before its chat completion was interrupted. The specified real-recordings folder still yielded NOT DONE with no files, exit 1, and demo choice UNDECIDED. The remaining four workflow places were not assigned.
+
+### Release evidence
+
+The fresh reviewer independently cloned `6eaba123ade424261dbb79f6f34a84952665b2b8`, installed dependencies using only the README, built DriveLink, and ran `scripts/check.sh` from the clone. It used its own downloaded packages, virtual environments and PlatformIO core. All nine gates passed. The clone had 574 passing Python/host checks and all 152 DriveLink cases passed. Public scoring reproduced 928 right, zero wrong, 4,952 abstentions, 196 no-data targets and all 149 negative-control abstentions. Its sealed rerun exactly matched all 96 first-run outcomes. The radio configuration hash and Git history/index/working-tree credential and ignore checks passed.
+
+Fresh firmware sizes in bytes follow. Two-node RAM 80,656, flash 462,993. One-node RAM 80,656, flash 453,977. Configured two-node compile-only RAM 103,492, flash 816,445. The public build directory path is embedded in the binaries, so flash sizes can differ between checkout locations. These are build measurements. No hardware was operated.
+
+The final judge and demo doctor accepted the visibly simulated presentation. Both corrected presentation instructions and retained factual limits are in REVIEW_RESULTS.md. All product code, tests and check scripts at this release are identical to the independently checked candidate. Subsequent commits contain presentation and status updates. The release report commit can be found by its subject **Record verified finale software release and outstanding human gates**. The final lead check runs on that exact commit and writes its commit ID, output and exit status outside the repository. The final user report gives the exact release hash.
+
+All 46 workflows are accounted for, excluding the lead. Forty were Codex agents. Of the six earlier Claude sessions, three contract reviews finished and three builder sessions failed. Another reviewer's written findings were accepted before its separate chat completion was interrupted. No remaining workflow slots were used. Ten authenticated Claude rehearsals were skipped because the isolated launcher had no provider credential. The actual pinned CLI's callable inventory and schemas were tested without inference. Windows serial, physical USB, IR, flash, radio, Wi-Fi, bulbs, human projection and timing, and ten field runs remain unverified. The real-remote evaluation returned NOT DONE and the hardware demo choice remains UNDECIDED.
