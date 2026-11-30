@@ -28,7 +28,7 @@ fi
 git rev-parse HEAD
 step 1
 baseline="$root/tests/baseline/predict-experiment"
-"$python" -I -B "$baseline/robust.py" "$baseline/solve.py" "$baseline/raw.txt" | tee "$out/original-experiment.txt"
+flock /tmp/polyglot-pio.lock "$python" -I -B "$baseline/robust.py" "$baseline/solve.py" "$baseline/raw.txt" | tee "$out/original-experiment.txt"
 "$python" - "$out/original-experiment.txt" <<'PY'
 from pathlib import Path
 import re, sys
@@ -44,11 +44,11 @@ for label, expected in checks.items():
         raise SystemExit(f"Original experiment differs for {label}: {values}, expected {expected}")
 PY
 step 2
-"$python" -m pytest -q tests firmware/node/tools/outdoor_test/tests
+flock /tmp/polyglot-pio.lock "$python" -m pytest -q tests firmware/node/tools/outdoor_test/tests
 step 3
 flock /tmp/polyglot-pio.lock "$pio" test -d firmware/node -e native | tee "$out/native-tests.txt"
 step 4
-"$python" -m polyglot.predict.evaluate synthetic --output "$out/synthetic-report.json"
+flock /tmp/polyglot-pio.lock "$python" -m polyglot.predict.evaluate synthetic --output "$out/synthetic-report.json"
 step 5
 flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -e polyglot -j 2 | tee "$out/two-node-build.txt"
 step 6
