@@ -322,6 +322,7 @@ def test_missing_published_identity_fails_closed_on_reopening(tmp_path, lost):
         (tmp_path / lost).unlink()
         restored = SimHub(node_dir=tmp_path, clock=SimClock(manual=True))
         await restored.start()
+        restored.clock.advance(QUARANTINE_MS)
         await restored.press("call_button")
         await restored.settle()
         assert restored.net.all_off()
@@ -493,3 +494,23 @@ def test_explicit_one_node_build_uses_local_bulbs_and_destination():
         assert h.net.all_on() and all(not b.log for b in h.net.unlisted.values())
         await h.stop()
     asyncio.run(run())
+
+
+@scenario
+async def test_four_capture_queue_saturates_and_fence_drains_before_reply(h, events):
+    await h.request("experiment_start", experiment=EXP)
+    h.node.raw_output_paused = True
+    for _ in range(7):
+        await h.press_temperature(22)
+    assert len(h.node.raw_queue) == 4 and h.node.loss_notice
+    fence = await h.request("list")
+    await h.wait_consumed(fence.event_cursor)
+    assert [e["seq"] for e in events if e["ev"] == "raw"] == [1, 2, 3, 4]
+    assert events[-1] == {"ev": "error", "error": "capture_loss"}
+    assert fence["seq"] == 7 and fence["capture_loss"]
+    h.node.raw_output_paused = False
+    await h.press_temperature(23)
+    end = await h.request("experiment_stop", experiment=EXP)
+    await h.wait_consumed(end.event_cursor)
+    assert events[-1]["seq"] == 8 and events[-1]["capture_loss"]
+    assert end["capture_loss"]

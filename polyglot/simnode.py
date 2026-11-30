@@ -16,6 +16,7 @@ import os
 import random
 import secrets
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
@@ -593,6 +594,9 @@ class SimNodeA:
         self.session: str | None = None
         self.experiment: str | None = None
         self.capture_loss = False
+        self.raw_output_paused = False
+        self.raw_queue: deque[tuple[dict, dict | None]] = deque()
+        self.loss_notice = False
         self.upload: _Upload | None = None
         self.busy = False
         self.last_end_ms: int | None = None
@@ -667,6 +671,7 @@ class SimNodeA:
         return {"session": sess, "ev": "reply", "req": req, "ok": False, "error": code}
 
     def _fence(self) -> dict[str, Any]:
+        self.drain_captures()
         now = self.clock.now_ms()
         return {"boot": self.boot_id, "seq": self.seq, "now_ms": now,
                 "receiver_idle": not self.acquiring and now - self.last_cap_end >= CAPTURE_IDLE_MS, "capture_loss": self.capture_loss}
@@ -844,6 +849,22 @@ class SimNodeA:
             self.cancel_alarm = None
         self.acquiring = True
 
+    def drain_captures(self) -> None:
+        """One writer drains complete captures before a fence. Loss has its own notification slot."""
+        while self.raw_queue:
+            raw, decoded = self.raw_queue.popleft()
+            self.emit(raw)
+            if decoded:
+                self.emit(decoded)
+        if self.loss_notice:
+            self.emit({"ev": "error", "error": "capture_loss"})
+            self.loss_notice = False
+
+    def _lost_capture(self) -> None:
+        self.capture_loss = self.loss_notice = True
+        if not self.raw_output_paused:
+            self.drain_captures()
+
     def receive(self, frame: Frame, start_ms: int, repeat: bool = False) -> None:
         """One complete capture (receiver idle for 50 ms after it). Synchronous; actions run as tasks."""
         timings = list(frame.timings)
@@ -858,21 +879,21 @@ class SimNodeA:
         if self.experiment:
             self.engine.last_end_ms = self.last_end_ms = end_ms
             if self.seq >= P.U32:
-                self.capture_loss = True  # counter exhausted: fail closed
-                self.emit({"ev": "error", "error": "capture_loss"})
+                self._lost_capture()
                 return
             self.seq += 1
             seq = self.seq
-            if self.faults.take("capture_loss") is not None:
-                self.capture_loss = True  # queue overrun: seq consumed, nothing reportable
-                self.emit({"ev": "error", "error": "capture_loss"})
+            if self.faults.take("capture_loss") is not None or len(self.raw_queue) >= 4:
+                self._lost_capture()
                 return
-            self.emit({"ev": "raw", "boot": self.boot_id, "experiment": self.experiment, "seq": seq,
-                       "start_ms": start_ms, "end_ms": end_ms, "timings": timings[:P.MAX_TIMINGS],
-                       "overflow": overflow or len(timings) > P.MAX_TIMINGS, "capture_loss": self.capture_loss})
-            if decoded:
-                self.emit({"ev": "rx", "node": "A", "start_ms": start_ms, "end_ms": end_ms, "seq": seq,
-                           "repeat": repeat, "code": decoded})
+            raw = {"ev": "raw", "boot": self.boot_id, "experiment": self.experiment, "seq": seq,
+                   "start_ms": start_ms, "end_ms": end_ms, "timings": timings[:P.MAX_TIMINGS],
+                   "overflow": overflow, "capture_loss": self.capture_loss}
+            rx = ({"ev": "rx", "node": "A", "start_ms": start_ms, "end_ms": end_ms, "seq": seq,
+                   "repeat": repeat, "code": decoded} if decoded else None)
+            self.raw_queue.append((raw, rx))
+            if not self.raw_output_paused:
+                self.drain_captures()
             return  # no automation during an experiment
         if decoded:
             self.emit({"ev": "rx", "node": "A", "start_ms": start_ms, "end_ms": end_ms, "seq": None,
