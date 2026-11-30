@@ -37,7 +37,7 @@ def test_fixed_code_accepted_rolling_refused(tmp_path):
             ]):
                 await pg.learn(label)
                 for j, code in enumerate((CALL, second)):
-                    start = i * 3000 + j * 1000
+                    start = pg.hub.clock.now_ms() + i * 3000 + j * 1000
                     await pg.on_event({"ev": "rx", "node": "A", "seq": None, "code": code,
                                        "start_ms": start, "end_ms": start + 50, "repeat": False})
                 assert (label in pg.store.state["signals"]) is accepted
@@ -119,4 +119,23 @@ def test_approval_endpoint_requires_the_page_token(tmp_path):
             reply = await client.post(approve, json={}, headers=headers)
             assert reply.status == 200 and (await reply.json())["draft"]["status"] == "active"
             assert (await hub.request("list"))["rules"] == [RULE]
+    asyncio.run(case())
+
+
+def test_exact_teaching_ignores_a_delayed_pre_request_press(tmp_path):
+    async def case():
+        clock = SimClock(manual=True)
+        pg = Polyglot(SimHub(clock=clock), tmp_path)
+        await pg.connect()
+        try:
+            fence = clock.now_ms()
+            await pg.learn("call_button")
+            for offset, count in [(-2500, 0), (1000, 1), (2000, 2)]:
+                await pg.on_event({"ev": "rx", "node": "A", "seq": None, "code": CALL,
+                                   "start_ms": fence + offset, "end_ms": fence + offset + 50,
+                                   "repeat": False})
+                assert pg.store.state["learning"]["captures"] == count
+                assert ("call_button" in pg.store.state["signals"]) == (count == 2)
+        finally:
+            await pg.close()
     asyncio.run(case())

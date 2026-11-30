@@ -30,6 +30,7 @@ class Polyglot:
         self.monitor = None
         self.connection = None
         self.last_rx_end = None
+        self.learn_from_ms = 0
         self.experiments.invalidate("daemon_restart")
         learn = self.store.state["learning"]
         if learn and learn["status"] == "waiting":
@@ -128,7 +129,7 @@ class Polyglot:
         start, end = event["start_ms"], event["end_ms"]
         prev, self.last_rx_end = self.last_rx_end, end
         l = self.store.state["learning"]
-        if not l or l["status"] != "waiting" or event["repeat"]:
+        if not l or l["status"] != "waiting" or event["repeat"] or start < self.learn_from_ms:
             return
         code = validate_code(event["code"])
         if prev is not None and start - prev < SILENCE:
@@ -168,6 +169,9 @@ class Polyglot:
         node = await self.ordered("list")
         if node["experiment"] or name in ACTIONS or name in self.store.state["signals"]:
             raise StateError("name_unavailable_or_experiment_running")
+        # A normal decoded diagnostic may be buffered while USB has no credit.
+        # Only a press starting on the new side of this node-clock fence can count.
+        self.learn_from_ms = node["now_ms"] + (0 if node["receiver_idle"] else 1)
         l = {"name": name, "status": "waiting", "captures": 0}
         self.store.state["learning"] = l
         self.save()
