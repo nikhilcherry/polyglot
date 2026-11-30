@@ -36,3 +36,5 @@ Group 1 began at 33a8785 in isolated worktrees. Three builders plus the lead mee
 - solver branch finale-solver, session 855601a0-ea59-45ad-b892-865dbed77800
 - hub branch finale-hub, session a60d635b-d43c-4ebf-b320-6a870e48d99c
 - capture branch finale-capture, session a1d331ab-9747-4a19-b49b-7be02432d960
+
+All three of the first builder sessions exited 1 at the Claude five-hour service limit. These are three interrupted runs with no accepted final report. Worktrees remain intact. The service reported a 22:40 IST reset; the lead scheduled resumption with each original session ID. Solver has a partial commit at 81e4538 and uncommitted follow-up changes. Lead checks on the stopped worktrees: 179 solver tests passed, 83 hub protocol tests passed and four failed, and the capture host harness had 39 setup errors from a strict C++ conversion diagnostic and two passes. None of these branches has been merged. Total distinct agents remains six.
