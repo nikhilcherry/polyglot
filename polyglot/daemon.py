@@ -176,10 +176,11 @@ class Polyglot:
         state = self.store.state
         drafts = [public_draft(d) for d in state["drafts"].values()]
         for d in drafts:
-            if d["status"] == "active" and (
-                not self.hub.connected or self.connection != self.hub.connection_id
-            ):
-                d.update(status="unverified", outcome="disconnected")
+            if d["status"] == "active":
+                if state["reset"] == "unknown":
+                    d.update(status="unverified", outcome="unknown")
+                elif not self.hub.connected or self.connection != self.hub.connection_id:
+                    d.update(status="unverified", outcome="disconnected")
         rules = [
             {**d, "draft_id": d["id"], "id": d["rule_id"]}
             for d in drafts
