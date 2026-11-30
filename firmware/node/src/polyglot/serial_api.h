@@ -39,6 +39,7 @@ class SerialApi {
   void writeHealth();
   void writeFence(const Fence& f);
   void stop(uint64_t nowUs);
+  const char* remember(uint32_t id);
 
   Store& store_;
   CaptureEngine& capture_;
@@ -49,7 +50,12 @@ class SerialApi {
   size_t used_ = 0;
   bool discard_ = false;
   char session_[33]{}, requestSession_[33]{};
-  uint32_t req_ = 0, lastReq_ = 0;
+  uint32_t req_ = 0;
+  // Consecutive host IDs use one range for the entire session. Permit
+  // out-of-order unique IDs within a bounded number of disjoint ranges.
+  struct Range { uint32_t lo, hi; };
+  Range seen_[32]{};
+  size_t seenCount_ = 0;
   bool stopping_ = false;
   uint64_t stopSince_ = 0;
   char stopId_[33]{};

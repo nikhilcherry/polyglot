@@ -146,7 +146,7 @@ bool Store::append(bool allocation, Head& h, uint32_t epoch, uint32_t first, uin
   ++h.generation;
   h.published = h.next - 1;
   h.epoch = epoch; h.first = first; h.second = second;
-  return true;
+  return published(allocation,h) || fail();
 }
 
 bool Store::published(bool allocation, const Head& head) {

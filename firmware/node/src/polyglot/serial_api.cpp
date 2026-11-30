@@ -77,7 +77,25 @@ void SerialApi::consumeReply() {
 void SerialApi::disconnect() {
   consumeReply();
   used_ = 0; discard_ = false; stopping_ = false;
-  lastReq_ = 0; session_[0] = 0; upload_.id[0] = 0;
+  seenCount_ = 0; session_[0] = 0; upload_.id[0] = 0;
+}
+const char* SerialApi::remember(uint32_t id) {
+  size_t at = 0;
+  while (at < seenCount_ && seen_[at].hi < id) ++at;
+  if (at < seenCount_ && seen_[at].lo <= id) return "bad_request";
+  const bool left = at && seen_[at-1].hi+1 == id;
+  const bool right = at < seenCount_ && seen_[at].lo == id+1;
+  if (left && right) {
+    seen_[at-1].hi = seen_[at].hi;
+    memmove(seen_+at,seen_+at+1,(--seenCount_-at)*sizeof(Range));
+  } else if (left) seen_[at-1].hi = id;
+  else if (right) seen_[at].lo = id;
+  else {
+    if (seenCount_ == sizeof(seen_)/sizeof(Range)) return "full";
+    memmove(seen_+at+1,seen_+at,(seenCount_-at)*sizeof(Range));
+    seen_[at] = {id,id}; ++seenCount_;
+  }
+  return nullptr;
 }
 void SerialApi::add(const char* fmt, ...) {
   if (exceeded_) return;
@@ -164,10 +182,10 @@ void SerialApi::dispatch(uint64_t nowUs) {
   if (j.children(1) != fields*2) return error("bad_request");
   Op op = spec->op;
   if (op == Op::Hello && sess != session_) {
-    upload_.id[0] = 0; lastReq_ = 0; copy(session_,sess);
+    upload_.id[0] = 0; seenCount_ = 0; copy(session_,sess);
   }
-  if (sess != session_ || req_ <= lastReq_) return error("bad_request");
-  lastReq_ = req_;
+  if (sess != session_) return error("bad_request");
+  if (auto err = remember(req_)) return error(err);
   if (capture_.experimentActive() && op != Op::Hello && op != Op::List && op != Op::Stop)
     return error("busy");
   if (op != Op::Hello && op != Op::List && op != Op::Stop && services_.actionBusy())
@@ -179,6 +197,7 @@ void SerialApi::dispatch(uint64_t nowUs) {
   startReply();
   switch (op) {
     case Op::Hello: {
+      store_.verifyPublished();
       Fence f = capture_.fence(nowUs);
       through_ = f.seq;
       add(",\"version\":1,\"node\":\"A\",\"boot\":\"%s\",\"seq\":%u,\"simulated\":%s,"
@@ -189,6 +208,7 @@ void SerialApi::dispatch(uint64_t nowUs) {
       break;
     }
     case Op::List: {
+      store_.verifyPublished();
       writeFence(capture_.fence(nowUs));
       writeHealth();
       if (capture_.experimentActive()) add(",\"experiment\":\"%s\"",capture_.experimentId());

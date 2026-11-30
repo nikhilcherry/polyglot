@@ -31,7 +31,10 @@ class Store {
  public:
   Store(StoreFlash& flash, uint8_t dest) : flash_(flash), dest_(dest) {}
   bool boot();
-  // Physical provisioning only. A known existing epoch may never be reused.
+  // Reconcile with the durable publication before returning a host snapshot.
+  bool verifyPublished() { return verify() == nullptr; }
+  // Human provisioning only, on an entirely erased partition. The person
+  // provisioning a replacement chooses a fresh epoch on both peers.
   bool provision(uint32_t epoch);
   bool healthy() const { return state_ == State::Ok; }
   const char* stateName() const;
