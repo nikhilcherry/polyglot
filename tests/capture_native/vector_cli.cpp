@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "polyglot/matcher.h"
+#include "polyglot/capture_decode.h"
 
 using namespace polyglot;
 
@@ -86,6 +87,13 @@ int main() {
       std::cout << "rows";
       for (size_t i = 0; i < matcher.rowCount; ++i) std::cout << " " << matcher.temperatures[i];
       std::cout << "\n";
+    } else if (op == 'D') {
+      bool overflow = false;
+      const auto t = readTimings(in, overflow);
+      const auto result = decodeExact(t.data(), t.size(), overflow);
+      if (result.kind == DecodeKind::Code)
+        std::cout << result.code.proto << " " << unsigned(result.code.bits) << " " << result.code.value << "\n";
+      else std::cout << "none\n";
     } else if (op == 'T') {
       bool overflow = false;
       const std::vector<uint32_t> t = readTimings(in, overflow);

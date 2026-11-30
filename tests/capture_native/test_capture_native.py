@@ -249,3 +249,11 @@ def test_adapter_is_receive_only():
     for banned in ("IRsend", "digitalWrite", "ledcWrite", "OUTPUT", "rmt_", "delay("):
         assert banned not in text
     assert "pinMode(IR_RECEIVE_PIN, INPUT_PULLUP)" in text
+
+
+def test_simulated_call_button_matches_hardware_decoder(cli):
+    from polyglot.simremote import SimCallButton
+
+    press = SimCallButton().frame()
+    proto, bits, value = press.decoded["proto"], press.decoded["bits"], int(press.decoded["value"], 16)
+    assert cli(raw_line("D", {"timings": press.timings, "overflow": False})) == [f"{proto} {bits} {value}"]

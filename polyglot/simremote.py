@@ -97,9 +97,12 @@ class SimCallButton:
     def frame(self) -> Frame:
         v = int(self.CODE["value"], 16)
         t = [2400, 600]
-        for i in range(12):
-            t += [1200 if (v >> i) & 1 else 600, 600]
-        return Frame(t[:-1], dict(self.CODE), "call button")
+        # Values in the node's code table are in acquisition order. One Sony
+        # press contains identical copies; the exact decoder checks agreement.
+        for bit in range(self.CODE["bits"] - 1, -1, -1):
+            t += [1200 if (v >> bit) & 1 else 600, 600]
+        one = t[:-1]
+        return Frame(one + [25_000] + one, dict(self.CODE), "call button")
 
 
 def noise_frame(rng: random.Random, n: int = 7) -> Frame:
