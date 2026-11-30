@@ -1,41 +1,36 @@
-"""The "controlled" part of Track 1, kept in plain code (never in a prompt).
-
-1. Rolling-code refusal: a button is captured twice; if the payload changes, it is a rolling
-   code (car keys, gates) and is refused.
-2. Taught codes only: we transmit only codes captured in this home. The model passes a *name*;
-   it can never pass raw bits.
-3. Human approval: rules are drafts until a person approves them on the Polyglot page.
-   Rules that move something physical (servo) carry a flag the page shows in red.
-"""
+"""Validation shared by the restricted light tools and the offline parser."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
-from .protocol import Code
+from .protocol import ProtocolError, validate_code
 
-PHYSICAL_ACTIONS = {"light_on", "light_off"}  # built-in servo actions
+LIGHT_ACTIONS = frozenset({"amma_light_on", "amma_light_off"})
+SIGNAL_NAME = re.compile(r"[a-z][a-z0-9_]{0,47}", re.ASCII)
 
 
-@dataclass
+def trigger_name(name: str) -> str:
+    if type(name) is not str or not SIGNAL_NAME.fullmatch(name):
+        raise ValueError("Use a lowercase signal name with letters, digits and underscores.")
+    if name in LIGHT_ACTIONS:
+        raise ValueError("Both light action names are reserved. Choose a name for the button.")
+    return name
+
+
+@dataclass(frozen=True)
 class LearnVerdict:
     ok: bool
     reason: str
-    code: Code | None = None
+    code: dict | None = None
 
 
-def judge_captures(first: Code, second: Code) -> LearnVerdict:
-    if first.src != second.src:
-        return LearnVerdict(False, "the two presses came from different radios; press the same button twice")
-    if first == second:
-        return LearnVerdict(True, "fixed code: both presses decoded identically", first)
-    if first.proto == second.proto and first.addr == second.addr and first.cmd != second.cmd:
-        return LearnVerdict(False, "two different buttons on the same remote were pressed; press one button twice")
-    return LearnVerdict(
-        False,
-        "REFUSED: rolling code (the payload changed between presses). Car keys, gates and garage remotes "
-        "are deliberately unsupported.",
-    )
-
-
-def is_physical(action_name: str) -> bool:
-    return action_name in PHYSICAL_ACTIONS
+def judge_captures(first: dict, second: dict) -> LearnVerdict:
+    """Judge two independently captured exact IR codes after release checks."""
+    try:
+        left, right = validate_code(first), validate_code(second)
+    except ProtocolError:
+        return LearnVerdict(False, "Unsupported code or length. Teach a supported fixed IR button.")
+    if left != right:
+        return LearnVerdict(False, "The codes differ. Release the remote and press the same button twice.")
+    return LearnVerdict(True, "Both presses decoded to the same supported IR code.", left)
