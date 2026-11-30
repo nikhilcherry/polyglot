@@ -334,7 +334,8 @@ def evaluate_recordings(directory, output, pool):
         report["failures"].append("negative control matched the active temperature range")
     report.update(passing_ac_remotes=sorted({s["remote"] for s in ac if s["pass"]}),
                   ac_with_verified_controls=sorted(approved), ac_wrong=wrong)
-    report["demo_choice"] = "PREDICTION" if len(approved) >= 2 and not wrong and not unsafe else "CALL BUTTON"
+    if any(row["type"] == "ac" and row["line"] in captures for row in manifest["rows"]):
+        report["demo_choice"] = "PREDICTION" if len(approved) >= 2 and not wrong and not unsafe else "CALL BUTTON"
     if len({s["remote"] for s in ac if s["pass"]}) == 1:
         report["note"] = "Only one AC remote passed. There is no backup remote."
     return report

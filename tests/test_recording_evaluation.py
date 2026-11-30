@@ -209,7 +209,7 @@ def test_sony_digit_collection_is_separate_from_the_ac_choice(tmp_path):
     session = result["sessions"][0]
     assert session["counts"] == {"taught": 4, "right": 5} and session["pass"]
     assert result["failures"] == [] and result["passing_ac_remotes"] == []
-    assert result["demo_choice"] == "CALL BUTTON"
+    assert result["demo_choice"] == "UNDECIDED"
     training, targets = pool.calls[0]
     assert set(training) == {1, 2, 4, 9} and targets == [3, 5, 6, 7, 8]
     assert all(r["repeat_count"] == 2 for r in result["manifest"]["rows"])
