@@ -53,3 +53,9 @@ Work continued across midnight under the supplied PREBUILD_ALLOWED start status.
 The lead reran the original 152 DriveLink native tests on the joined radio code. All passed. A configured compile-only image with three documentation-range peers linked at 103,020 bytes of RAM and 814,281 bytes of flash. It was never run on a board.
 
 The original launcher stopped after the client reported four enabled built-in plugins. With session-only settings for those user-scoped plugins, the strict explicit MCP configuration connected to Polyglot. At 3f8c298 the real Claude 2.1.332 client, private daemon, and local endpoint checked all thirteen outbound tool names and input schemas without inference. Claude's catalogue lists five definitions, including the primary client. Its effective model context contained zero active agents, zero memory files and exactly thirteen MCP tools. The ten live provider rehearsals remain UNVERIFIED because the isolated launcher has no provider credential on this host.
+
+## December 1, 2026, Kolkata time
+
+Work continued under the supplied PREBUILD_ALLOWED status across local midnight. No event-start message or new teammate code was supplied. Codex workers and the lead built, reviewed and tested the software on local branches. No agent operated a board, transmitted radio or published the repository.
+
+The final repairs covered blocked USB, independent press timing, persistent rule state and full-journal reset, consistent matcher decisions, and the stage and MCP projections. After the code freeze at `e0769d6`, the previously sealed synthetic corpus produced 82 exact predictions, zero wrong, and 14 abstentions on its first evaluation. The committed first-run results and unchanged corpus are at `6eaba12`. Later changes to the presentation clarify the bench status and the backup route following disqualification. See [the review results](REVIEW_RESULTS.md) and [feature status](STATUS.md).
