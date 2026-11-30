@@ -445,7 +445,7 @@ void onTxEvent(const link::TxEvent& ev, uint32_t measuredAirUs) {
     case link::TxEvent::Kind::Transmitted:
       e.txDbm = ev.powerDbm;
       e.airMeasUs = measuredAirUs;
-      e.airCalcUs = field::calcAirtimeUs(ev.type, ev.textLength);
+      e.airCalcUs = field::calcAirtimeUs(ev.type, ev.payloadLength);
       e.status = ev.attempts > 1 ? "RETRY" : "TX";
       lastTx = LastFrame{};
       lastTx.valid = true;

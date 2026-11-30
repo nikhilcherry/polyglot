@@ -14,6 +14,7 @@ namespace drivelink::protocol {
 
 enum class MessageType : uint8_t {
   Ack = 0x04,   // link: confirms one frame that carried FLAG_ACK_REQUESTED (see ack_payload.h)
+  Polyglot = 0x10,  // versioned FIRE / RESULT for enrolled peers
   Ping = 0x70,  // diagnostic: "I am here"; the receiver answers with Pong
   Pong = 0x71,  // diagnostic: echoes a Ping, plus how well it was received
   Text = 0x72,  // diagnostic/test: free text (UTF-8 bytes, not NUL-terminated)

@@ -87,20 +87,21 @@ size_t formatEvent(char* buf, size_t n, const PktEvent& e) {
   return o.length();
 }
 
-uint32_t frameBytes(protocol::MessageType type, size_t textLength) {
+uint32_t frameBytes(protocol::MessageType type, size_t payloadLength) {
   using protocol::MessageType;
   switch (type) {
     case MessageType::Ping: return protocol::PACKET_OVERHEAD + protocol::PING_PAYLOAD_SIZE;
     case MessageType::Pong: return protocol::PACKET_OVERHEAD + protocol::PONG_PAYLOAD_SIZE;
     case MessageType::Ack:  return protocol::PACKET_OVERHEAD + protocol::ACK_PAYLOAD_SIZE;
+    case MessageType::Polyglot:
     case MessageType::Text:
-      return protocol::PACKET_OVERHEAD + (textLength > protocol::MAX_PAYLOAD ? protocol::MAX_PAYLOAD : textLength);
+      return protocol::PACKET_OVERHEAD + (payloadLength > protocol::MAX_PAYLOAD ? protocol::MAX_PAYLOAD : payloadLength);
   }
   return 0;
 }
 
-uint32_t calcAirtimeUs(protocol::MessageType type, size_t textLength) {
-  return transport::loraAirtimeUs(transport::CONFIGURED_MODULATION, frameBytes(type, textLength));
+uint32_t calcAirtimeUs(protocol::MessageType type, size_t payloadLength) {
+  return transport::loraAirtimeUs(transport::CONFIGURED_MODULATION, frameBytes(type, payloadLength));
 }
 
 size_t formatSummary(char* buf, size_t n, const Summary& s) {

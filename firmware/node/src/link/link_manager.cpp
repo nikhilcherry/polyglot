@@ -143,6 +143,21 @@ void LinkManager::tick(uint32_t nowMs) {
 
 // ---- MAC callbacks --------------------------------------------------------------------
 
+uint16_t LinkManager::sendLights(const protocol::lights::Message& m, bool fire, uint32_t now) {
+  auto p = protocol::lights::packet(m, fire);
+  p.header.senderId = cfg_.nodeId;
+  const auto peer = protocol::lights::enrolled(fire ? 'B' : 'A');
+  protocol::lights::Message check;
+  if (!lights_ || !protocol::lights::decode(p, peer, check)) return 0;
+  uint16_t handle = 0;
+  mac_.enqueue(TxClass::Alert, p, now, 0, 0, &handle, fire ? peer : 0);
+  return handle;
+}
+
+void LinkManager::onStarted(const TxEntry& e, uint32_t nowMs) {
+  if (lights_ && e.ackPeer) lights_->onFireStarted(e.id, e.seq(), nowMs);
+}
+
 void LinkManager::onTransmitted(const TxEntry& e, uint32_t nowMs) {
   switch (e.packet.header.type) {
     case protocol::MessageType::Ping:
@@ -152,9 +167,21 @@ void LinkManager::onTransmitted(const TxEntry& e, uint32_t nowMs) {
     case protocol::MessageType::Text:
       if (e.attempts == 1) stats_.textsSent++;
       break;
-    case protocol::MessageType::Ack: stats_.acksSent++; break;
+    case protocol::MessageType::Polyglot: break;
+    case protocol::MessageType::Ack: {
+      stats_.acksSent++;
+      protocol::AckPayload ack;
+      if (lights_ && e.ackForFire && protocol::readAckPayload(e.packet, ack)) {
+        lights_->onFireAckDone(e.ackForFire, ack.ackedSeq, nowMs);
+      }
+      break;
+    }
   }
   pushEvent(TxEvent::Kind::Transmitted, e, DropReason::Expired, nowMs);
+}
+
+void LinkManager::onAckMatched(const TxEntry& e, uint32_t nowMs) {
+  if (lights_ && e.ackPeer) lights_->onFireDelivered(e.id, nowMs);
 }
 
 void LinkManager::onDelivered(const TxEntry& e, uint32_t nowMs) {
@@ -164,6 +191,9 @@ void LinkManager::onDelivered(const TxEntry& e, uint32_t nowMs) {
 
 void LinkManager::onDropped(const TxEntry& e, DropReason reason, uint32_t nowMs) {
   switch (e.packet.header.type) {
+    case protocol::MessageType::Polyglot:
+      if (lights_ && e.ackPeer) lights_->onFireDropped(e.id, nowMs);
+      break;
     case protocol::MessageType::Ping: stats_.pingsDropped++; break;
     case protocol::MessageType::Pong: stats_.pongsDropped++; break;
     case protocol::MessageType::Text: stats_.textsFailed++; break;
@@ -183,6 +213,7 @@ void LinkManager::pushEvent(TxEvent::Kind kind, const TxEntry& e, DropReason rea
   ev = TxEvent{};
   ev.kind = kind;
   ev.type = e.packet.header.type;
+  ev.payloadLength = e.packet.payloadLength;
   ev.cls = e.cls;
   ev.seq = e.encoded ? e.seq() : 0;
   ev.attempts = e.attempts;
@@ -297,11 +328,11 @@ void LinkManager::handleAck(const protocol::Packet& packet, uint32_t nowMs) {
   if (peer != nullptr) {
     peer->outbound.add(static_cast<float>(ack.rxRssiDbm), protocol::snrFromWire(ack.rxSnrQuarterDb), nowMs);
   }
-  if (!mac_.onAck(ack.ackedSeq, nowMs)) stats_.acksUnmatched++;
+  if (!mac_.onAck(ack.ackedSeq, nowMs, packet.header.senderId)) stats_.acksUnmatched++;
 }
 
 void LinkManager::queueAck(const protocol::Packet& packet, const transport::LinkQuality& quality,
-                           uint32_t nowMs) {
+                           uint32_t nowMs, uint64_t fireId) {
   protocol::AckPayload a;
   a.ackedSenderId = packet.header.senderId;
   a.ackedSeq = packet.header.seq;
@@ -310,7 +341,8 @@ void LinkManager::queueAck(const protocol::Packet& packet, const transport::Link
   protocol::Packet ack;
   ack.header.type = protocol::MessageType::Ack;
   protocol::writeAckPayload(a, ack);
-  mac_.enqueue(TxClass::Control, ack, nowMs, cfg_.ackTurnaroundMs, ackKey(packet.header.seq));
+  mac_.enqueue(TxClass::Control, ack, nowMs, cfg_.ackTurnaroundMs,
+               fireId ? 0 : ackKey(packet.header.seq), nullptr, 0, fireId);
 }
 
 void LinkManager::storeText(bool outgoing, uint32_t peerId, uint16_t seq, const uint8_t* data,
@@ -341,6 +373,19 @@ SubmitResult LinkManager::sendText(const char* text, size_t length, uint32_t now
 
 void LinkManager::onPacket(const protocol::Packet& packet, const transport::LinkQuality& quality,
                            uint32_t nowMs) {
+  if (packet.header.type == protocol::MessageType::Polyglot) {
+    protocol::lights::Message m;
+    if (!lights_ || !protocol::lights::decode(packet, cfg_.nodeId, m)) return;
+    peers_.onPacket(packet.header.senderId, packet.header.type, packet.header.seq, quality.rssiDbm,
+                    quality.snrDb, quality.valid, nowMs);
+    lastRx_ = LinkEvent{true, packet.header.type, false, packet.header.senderId, packet.header.seq, nowMs};
+    if (packet.ackRequested()) {
+      if (lights_->onFire(m, nowMs)) queueAck(packet, quality, nowMs, m.id);
+    } else {
+      lights_->onResult(m, nowMs);
+    }
+    return;
+  }
   peers_.onPacket(packet.header.senderId, packet.header.type, packet.header.seq, quality.rssiDbm,
                   quality.snrDb, quality.valid, nowMs);
   lastRx_ = LinkEvent{true, packet.header.type, false, packet.header.senderId, packet.header.seq, nowMs};
@@ -348,6 +393,7 @@ void LinkManager::onPacket(const protocol::Packet& packet, const transport::Link
   if (packet.ackRequested()) queueAck(packet, quality, nowMs);
 
   switch (packet.header.type) {
+    case protocol::MessageType::Polyglot: break;
     case protocol::MessageType::Ping: handlePing(packet, quality, nowMs); break;
     case protocol::MessageType::Pong: handlePong(packet, nowMs); break;
     case protocol::MessageType::Ack:  handleAck(packet, nowMs); break;
@@ -360,6 +406,10 @@ void LinkManager::onPacket(const protocol::Packet& packet, const transport::Link
 
 void LinkManager::onDuplicate(const protocol::Packet& packet, const transport::LinkQuality& quality,
                               uint32_t nowMs) {
+  if (packet.header.type == protocol::MessageType::Polyglot) {
+    onPacket(packet, quality, nowMs);
+    return;
+  }
   if (!packet.ackRequested()) return;
   // The sender re-sent because our ACK was lost (or late): ACK again, deliver nothing.
   stats_.duplicatesSuppressed++;

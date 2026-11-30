@@ -50,6 +50,9 @@ struct TxEntry {
   uint16_t id = 0;  // handle, unique among live entries, never 0 for a used entry
   TxClass cls = TxClass::Text;
   protocol::Packet packet;  // type, flags and payload; seq/timestamp are set on first TX
+  uint32_t ackPeer = 0;    // expected ACK header sender (0 = untargeted TEXT)
+  uint64_t ackForFire = 0; // local correlation attached only to our outbound FIRE ACK
+  bool cancelled = false;
   uint16_t supersedeKey = 0;
   uint32_t enqueuedAtMs = 0;
   uint32_t expiresAtMs = 0;

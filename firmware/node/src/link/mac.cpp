@@ -48,10 +48,13 @@ uint32_t Mac::airtimeMsFor(const TxEntry& e) const {
 }
 
 TxQueue::Admit Mac::enqueue(TxClass cls, const protocol::Packet& packet, uint32_t nowMs,
-                            uint32_t delayMs, uint16_t supersedeKey) {
+                            uint32_t delayMs, uint16_t supersedeKey, uint16_t* handle,
+                            uint32_t ackPeer, uint64_t ackForFire) {
   const link_config::ClassPolicy& policy = cfg_.policy[classIndex(cls)];
   TxEntry e;
   e.cls = cls;
+  e.ackPeer = ackPeer;
+  e.ackForFire = ackForFire;
   e.packet = packet;
   e.supersedeKey = supersedeKey;
   e.enqueuedAtMs = nowMs;
@@ -60,7 +63,9 @@ TxQueue::Admit Mac::enqueue(TxClass cls, const protocol::Packet& packet, uint32_
   e.maxRetries = packet.ackRequested() ? policy.maxRetries : 0;
 
   TxEntry dropped;
-  const TxQueue::Admit r = queue_.push(e, dropped, nullptr);
+  TxEntry* stored = nullptr;
+  const TxQueue::Admit r = queue_.push(e, dropped, &stored);
+  if (handle) *handle = stored ? stored->id : 0;
   switch (r) {
     case TxQueue::Admit::Queued:
       stats_.enqueued++;
@@ -226,22 +231,26 @@ void Mac::stepBackoff(uint32_t nowMs) {
 void Mac::stepChannelCheck(uint32_t nowMs) {
   TxEntry& e = *active_;
   const transport::ChannelState cs = transport_.pollChannelCheck();
-  if (cs == transport::ChannelState::Pending) {
-    if (nowMs - stateSinceMs_ <= CHANNEL_CHECK_TIMEOUT_MS) return;
-    stats_.channelErrors++;
-  } else if (e.ackedWhileBusy) {
+  if (cs == transport::ChannelState::Pending && nowMs - stateSinceMs_ <= CHANNEL_CHECK_TIMEOUT_MS) return;
+  if (e.cancelled || reached(nowMs, e.expiresAtMs)) {
+    active_ = nullptr;
+    state_ = MacState::Idle;
+    if (e.cancelled) queue_.release(e);
+    else drop(e, DropReason::Expired, nowMs);
+    return;
+  }
+  if (e.ackedWhileBusy) {
     active_ = nullptr;
     state_ = MacState::Idle;
     deliver(e, nowMs);
     return;
-  } else if (cs == transport::ChannelState::Free) {
+  }
+  if (cs == transport::ChannelState::Free) {
     startTransmission(nowMs);
     return;
-  } else if (cs == transport::ChannelState::Busy) {
-    stats_.channelBusy++;
-  } else {
-    stats_.channelErrors++;
   }
+  if (cs == transport::ChannelState::Busy) stats_.channelBusy++;
+  else stats_.channelErrors++;
   // Busy: binary exponential backoff, at least one slot.
   e.busyCount++;
   const uint32_t cap = e.cls == TxClass::Control ? cfg_.cwMinSlots : cfg_.cwMaxSlots;
@@ -297,6 +306,7 @@ void Mac::startTransmission(uint32_t nowMs) {
   duty_.record(activeAirtimeUs_, nowMs);
   stats_.airtimeChargedUs += activeAirtimeUs_;
   state_ = MacState::Transmitting;
+  if (first) listener_.onStarted(e, nowMs);
   stateSinceMs_ = nowMs;
 }
 
@@ -310,9 +320,15 @@ void Mac::stepTransmitting(uint32_t nowMs) {
   active_ = nullptr;
   state_ = MacState::Idle;
 
+  if (e.cancelled) {
+    queue_.release(e);
+    return;
+  }
   if (p == transport::TxProgress::Failed) {
     stats_.txFailed++;
-    if (!e.reliable()) {
+    if (e.ackedWhileBusy) {
+      deliver(e, nowMs);
+    } else if (!e.reliable()) {
       drop(e, DropReason::TxFailed, nowMs);
     } else if (e.attempts > e.maxRetries) {
       drop(e, DropReason::RetriesExhausted, nowMs);
@@ -333,13 +349,35 @@ void Mac::stepTransmitting(uint32_t nowMs) {
   }
 }
 
-bool Mac::onAck(uint16_t ackedSeq, uint32_t nowMs) {
+bool Mac::outstanding(uint16_t handle) const {
+  for (const auto& e : queue_) if (e.state != EntryState::Free && e.id == handle) return true;
+  return false;
+}
+
+void Mac::cancel(uint16_t handle) {
+  for (auto& e : queue_) {
+    if (e.state == EntryState::Free || e.id != handle) continue;
+    if (&e == active_) {
+      if (state_ == MacState::Transmitting || state_ == MacState::ChannelCheck) {
+        e.cancelled = true; // finish the transport operation without starting another
+        return;
+      }
+      active_ = nullptr;
+      state_ = MacState::Idle;
+    }
+    queue_.release(e);
+    return;
+  }
+}
+
+bool Mac::onAck(uint16_t ackedSeq, uint32_t nowMs, uint32_t sender) {
   TxEntry* e = queue_.findSent(ackedSeq);
-  if (e == nullptr) {
+  if (e == nullptr || e->cancelled || (e->ackPeer && e->ackPeer != sender)) {
     stats_.acksUnmatched++;
     return false;
   }
   stats_.acksMatched++;
+  if (!e->ackedWhileBusy) listener_.onAckMatched(*e, nowMs);
   if (e == active_) {
     // A late ACK for a frame we are re-sending: finish when the current step allows.
     e->ackedWhileBusy = true;

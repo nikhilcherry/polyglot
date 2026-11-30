@@ -26,6 +26,7 @@
 #include "link/power_control.h"
 #include "protocol/ack_payload.h"
 #include "protocol/codec.h"
+#include "protocol/polyglot_payload.h"
 #include "protocol/diag_payload.h"
 #include "transport/transport.h"
 
@@ -99,6 +100,7 @@ struct TxEvent {
   uint32_t atMs = 0;
   uint32_t ageMs = 0;           // now - enqueue time
   uint32_t sinceFirstTxMs = 0;  // now - first transmission (0 if never sent)
+  uint8_t payloadLength = 0;    // actual on-wire payload length for airtime logs
   uint8_t textLength = 0;       // TEXT only: payload, for matching in bench logs
   char text[protocol::MAX_PAYLOAD + 1] = "";
 };
@@ -112,6 +114,19 @@ struct LinkEvent {
   uint32_t peerId = 0;
   uint16_t seq = 0;
   uint32_t atMs = 0;
+};
+
+// All callbacks are synchronous on the link loop. Never perform flash, Wi-Fi
+// or display I/O in a callback. ACK completion is reported only on TX_DONE.
+class LightListener {
+ public:
+  virtual ~LightListener() = default;
+  virtual bool onFire(const protocol::lights::Message&, uint32_t now) = 0; // true: queue ACK
+  virtual void onResult(const protocol::lights::Message&, uint32_t now) = 0;
+  virtual void onFireStarted(uint16_t handle, uint16_t seq, uint32_t now) = 0;
+  virtual void onFireDelivered(uint16_t handle, uint32_t now) = 0;
+  virtual void onFireDropped(uint16_t handle, uint32_t now) = 0;
+  virtual void onFireAckDone(uint64_t id, uint16_t seq, uint32_t now) = 0;
 };
 
 class LinkManager : private MacListener {
@@ -132,6 +147,12 @@ class LinkManager : private MacListener {
   // Queues one TEXT message (truncated to MAX_PAYLOAD bytes). reliable = ACK + retries;
   // false = fire and forget (the pre-v0.2 behaviour, kept for comparison tests).
   SubmitResult sendText(const char* text, size_t length, uint32_t nowMs, bool reliable = true);
+
+  void listenLights(LightListener* listener) { lights_ = listener; }
+  uint16_t sendLights(const protocol::lights::Message& m, bool fire, uint32_t now);
+  void cancelLights(uint16_t handle) { mac_.cancel(handle); }
+  bool lightsOutstanding(uint16_t handle) const { return mac_.outstanding(handle); }
+  uint32_t nodeId() const { return cfg_.nodeId; }
 
   // Drains MAC events in order. Returns false when there are none.
   bool popEvent(TxEvent& out);
@@ -157,7 +178,10 @@ class LinkManager : private MacListener {
     float marginDb = 0.0f;
   };
 
+  LightListener* lights_ = nullptr;
   // MacListener
+  void onStarted(const TxEntry& e, uint32_t nowMs) override;
+  void onAckMatched(const TxEntry& e, uint32_t nowMs) override;
   void onTransmitted(const TxEntry& e, uint32_t nowMs) override;
   void onDelivered(const TxEntry& e, uint32_t nowMs) override;
   void onDropped(const TxEntry& e, DropReason reason, uint32_t nowMs) override;
@@ -168,7 +192,8 @@ class LinkManager : private MacListener {
   void handlePing(const protocol::Packet& packet, const transport::LinkQuality& quality, uint32_t nowMs);
   void handlePong(const protocol::Packet& packet, uint32_t nowMs);
   void handleAck(const protocol::Packet& packet, uint32_t nowMs);
-  void queueAck(const protocol::Packet& packet, const transport::LinkQuality& quality, uint32_t nowMs);
+  void queueAck(const protocol::Packet& packet, const transport::LinkQuality& quality, uint32_t nowMs,
+                uint64_t fireId = 0);
   void storeText(bool outgoing, uint32_t peerId, uint16_t seq, const uint8_t* data, size_t length,
                  uint32_t nowMs);
   void pushEvent(TxEvent::Kind kind, const TxEntry& e, DropReason reason, uint32_t nowMs);
