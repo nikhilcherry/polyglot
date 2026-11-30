@@ -8,6 +8,10 @@ Use one file per press and one manifest row per file. Record the displayed tempe
 session,remote,model,type,button,temperature,press,mode,fan,power,settings,file
 ```
 
+Copy the appropriate template to `manifest.csv` in a new collection folder. The AC template schedules 22 temperature presses and six mode, fan and power-off controls. The Sony template schedules 18 digit presses. Each filename describes the planned press. Enter the observed temperature or digit yourself after the press and fill in the identity and settings. An untouched template cannot qualify a remote. [AC manifest template](recording-templates/ac.csv) · [Sony manifest template](recording-templates/sony.csv)
+
+For a report covering two AC remotes, keep one manifest with a single header. Give each remote its own session and remote identifier. Store each remote's dumps in a separate subfolder and include that prefix in its file column, such as `first/ac-18-press-1.txt` or `second/ac-18-press-1.txt`.
+
 For AC, record two independent presses at every whole temperature 18–28°C. Keep mode, fan, swing, timers, power and other settings fixed. Fully cover the IR emitter or turn it away while moving between values. To repeat a setting, change away and back while covered, then expose the emitter only for the requested press. Wait for silence between presses. Document whether the requested press sends what the display shows. Save mode, fan and power-off presses separately as negative controls.
 
 Reserve 18, 21 and 28 for teaching. Reserve 19, 20 and 22–27 for scoring. Freeze the manifest and split before running any solver. The solver receives only the teaching rows. Use a separate scoring process to compare predictions with both reserved captures and publish every mismatch, abstention, unusable file and missing label. If the solver changes, use new recordings for new unseen claims.
