@@ -30,3 +30,9 @@ Phase 1 started from da1cbf2 with three tool-free Opus reviewers and 3.9 GiB ava
 - prediction: 97e04f01-5e2a-4cd6-a22b-24e56b02b806
 
 Phase 1 finished. All three Opus reviews returned structured inspection reports and requested changes. No builder started during review. Both protocol and prediction reviewers accepted the 13-byte FIRE and 15-byte RESULT with durable correlation and explicit terminal-state rules. The lead verified that upstream assigns seq at TX and queues ACKs before application dispatch. Revision 2 resolves pre-ACK validation, late replies, capture handoff, settled boundaries, two-fence lock ordering, lost-save states and corrupt-generation rollback. Detailed binding decisions and examples are in CONTRACTS.md and tests/vectors. Hardware timing and coverage require human tests. Agent count 3, failures 0. Next: isolated group 1 builders from the contract revision commit.
+
+Group 1 began at 33a8785 in isolated worktrees. Three builders plus the lead meet the four-agent ceiling. The fourth builder (LoRa) follows the first wave. Total agents started: 6.
+
+- solver branch finale-solver, session 855601a0-ea59-45ad-b892-865dbed77800
+- hub branch finale-hub, session a60d635b-d43c-4ebf-b320-6a870e48d99c
+- capture branch finale-capture, session a1d331ab-9747-4a19-b49b-7be02432d960
