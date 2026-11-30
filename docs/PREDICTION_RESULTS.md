@@ -28,3 +28,9 @@ To regenerate the full JSON report, including individual target outcomes and ori
 ```bash
 .venv-finale/bin/python -m polyglot.predict.evaluate synthetic --output /tmp/polyglot-synthetic.json
 ```
+
+## Final synthetic check procedure
+
+The separate synthetic corpus was sealed at the start of the build. Its SHA-256 is `29e9d023cfc75a1cd08e01a8f5fe9f2181133288a69c3f9bd78c1b07567dafcb`. Freeze the production solver and framing code before opening it. Use any preassigned training and test split in the corpus. Where only temperatures are labelled, use two independent captures each at 18, 21 and 28°C for training and score every other supplied integer temperature strictly between them. An absent label is missing data. The solver process receives only the training pairs and target numbers.
+
+For every case, retain the complete-part result, abstention, missing reference or error. Compare confident answers with the independently supplied reference, including any repeats. Report a wrong answer or an unscorable confident answer explicitly. The original sealed inputs and the measured outcome remain available for reruns. A later solver change requires new sealed inputs for another unseen claim.
