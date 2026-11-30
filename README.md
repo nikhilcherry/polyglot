@@ -36,7 +36,7 @@ For a first run, teach **18, 21 and 28°C**, then ask Polyglot what the remote w
 1. Choose **Start experiment**. Set the teaching temperature to 18°C and click **Request one press**. Set the separate Test remote to 18°C, send one AC press, then confirm the displayed value after release. Request and confirm a second press. Repeat for 21°C and 28°C.
 2. Open **Predict & lock**. Choose an untaught temperature, click **Predict** and **Lock prediction**. The journal saves the predicted parts, timestamp and hash.
 3. Open **Check** and **Arm first-press check**. Send one press from the Test remote at the chosen temperature. Compare both rows of every part. A wrong or bad first press stays in the journal.
-4. Under **Rule**, create the draft “If Amma sets the AC below 24, turn on my light.” Read the covered range and settings, **Stop experiment**, then **Approve & save on Node A**. Once the page shows **ACTIVE ON NODE**, send 22°C from the Test remote and watch the light readback.
+4. Under **Rule**, create the draft “If Amma sets the AC below 24, turn on my light.” Read the covered range and settings, **Stop experiment**, then **Approve & save on Node A**. Once the page shows **ACTIVE ON NODE**, send 22°C from the Test remote and watch the light readback. If the judge checked 22°C, use 23°C for this last press.
 
 For the independent backup, select **Call-button backup**, stop any open experiment, and choose **Teach call button**. Press and release the same button twice, at least 700 ms apart. Draft the call-button rule, approve it, and press the button again. Rule reset and lights-off are separate actions. [Stage runbook](docs/DEMO_RUNBOOK.md)
 
