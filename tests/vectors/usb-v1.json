@@ -1,0 +1,16 @@
+{
+  "valid": [
+    {"req":1,"op":"hello"},
+    {"req":2,"op":"code_put","slot":1,"code":{"proto":"SONY","bits":12,"value":"0xA90"}},
+    {"req":3,"op":"rule_put","rule":[1,1,1,2,240,1]},
+    {"req":4,"op":"action_run","action":241}
+  ],
+  "invalid": [
+    {"req":true,"op":"hello"},
+    {"req":0,"op":"hello"},
+    {"req":1,"op":"tx","raw":[500,500]},
+    {"req":2,"op":"code_put","slot":240,"code":{"proto":"SONY","bits":12,"value":"0xA90"}},
+    {"req":3,"op":"rule_put","rule":[1,1,1,2,242,1]},
+    {"req":4,"op":"action_run","action":1}
+  ]
+}

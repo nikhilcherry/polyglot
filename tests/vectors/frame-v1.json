@@ -1,0 +1,317 @@
+{
+  "profiles": {
+    "single": {
+      "version": 1,
+      "mark": [
+        400,
+        650
+      ],
+      "zero": [
+        380,
+        680
+      ],
+      "one": [
+        1200,
+        1700
+      ],
+      "gap": [
+        4200,
+        12000
+      ],
+      "parts": [
+        {
+          "bits": 3,
+          "header": [
+            [
+              3500,
+              4500
+            ],
+            [
+              1500,
+              2200
+            ]
+          ],
+          "stop": true
+        }
+      ]
+    },
+    "double": {
+      "version": 1,
+      "mark": [
+        400,
+        650
+      ],
+      "zero": [
+        380,
+        680
+      ],
+      "one": [
+        1200,
+        1700
+      ],
+      "gap": [
+        4200,
+        12000
+      ],
+      "parts": [
+        {
+          "bits": 3,
+          "header": [
+            [
+              3500,
+              4500
+            ],
+            [
+              1500,
+              2200
+            ]
+          ],
+          "stop": true
+        },
+        {
+          "bits": 3,
+          "header": [
+            [
+              3500,
+              4500
+            ],
+            [
+              1500,
+              2200
+            ]
+          ],
+          "stop": true
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "good",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500,
+          1400,
+          500
+        ],
+        "overflow": false
+      },
+      "expected": [
+        "011"
+      ]
+    },
+    {
+      "name": "jitter",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          3960,
+          1740,
+          490,
+          520,
+          510,
+          1460,
+          480,
+          1370,
+          520
+        ],
+        "overflow": false
+      },
+      "expected": [
+        "011"
+      ]
+    },
+    {
+      "name": "receiver-bias",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          4080,
+          1720,
+          580,
+          420,
+          580,
+          1320,
+          580,
+          1320,
+          580
+        ],
+        "overflow": false
+      },
+      "expected": [
+        "011"
+      ]
+    },
+    {
+      "name": "cut-short",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500
+        ],
+        "overflow": false
+      },
+      "expected": null
+    },
+    {
+      "name": "overflow",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500,
+          1400,
+          500
+        ],
+        "overflow": true
+      },
+      "expected": null
+    },
+    {
+      "name": "threshold-band",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          900,
+          500,
+          1400,
+          500,
+          1400,
+          500
+        ],
+        "overflow": false
+      },
+      "expected": null
+    },
+    {
+      "name": "long-mark",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          500,
+          4000,
+          1400,
+          500,
+          1400,
+          500
+        ],
+        "overflow": false
+      },
+      "expected": null
+    },
+    {
+      "name": "repeat-as-extra",
+      "profile": "single",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500,
+          1400,
+          500,
+          6000,
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500,
+          1400,
+          500
+        ],
+        "overflow": false
+      },
+      "expected": null
+    },
+    {
+      "name": "two-parts",
+      "profile": "double",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500,
+          1400,
+          500,
+          6000,
+          4000,
+          1800,
+          500,
+          1400,
+          500,
+          500,
+          500,
+          500,
+          500
+        ],
+        "overflow": false
+      },
+      "expected": [
+        "011",
+        "100"
+      ]
+    },
+    {
+      "name": "same-total-wrong-boundary",
+      "profile": "double",
+      "raw": {
+        "timings": [
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500,
+          6000,
+          4000,
+          1800,
+          500,
+          500,
+          500,
+          1400,
+          500,
+          500,
+          500,
+          500,
+          500
+        ],
+        "overflow": false
+      },
+      "expected": null
+    }
+  ]
+}

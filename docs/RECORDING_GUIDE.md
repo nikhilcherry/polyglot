@@ -1,0 +1,17 @@
+# Collecting remote recordings
+
+Use Shreyas's receive-only 02_ir_rx_dump with a VS1838B on GPIO4. A person operates the serial connection and saves unedited console output. Preserve every original, including incomplete captures. Do not put credentials or other serial logs in this folder.
+
+Use one file per press and one manifest row per file. Record the displayed temperature and all settings before the press. Include remote identifier, manufacturer/model, type (ac or sony), operation, press number and relative path. Use a new session identifier after every solver change. Record omitted or uncertain labels explicitly. Never infer them from file order. Example blank CSV:
+
+```csv
+session,remote,model,type,button,temperature,press,mode,fan,power,settings,file
+```
+
+For AC, record two independent presses at every whole temperature 18–28°C. Keep mode, fan, swing, timers, power and other settings fixed. Fully cover the IR emitter or turn it away while moving between values. To repeat a setting, change away and back while covered, then expose the emitter only for the requested press. Wait for silence between presses. Document whether the requested press sends what the display shows. Save mode, fan and power-off presses separately as negative controls.
+
+Reserve 18, 21 and 28 for teaching. Reserve 19, 20 and 22–27 for scoring. Freeze the manifest and split before running any solver. The solver receives only the teaching rows. Use a separate scoring process to compare predictions with both reserved captures and publish every mismatch, abstention, unusable file and missing label. If the solver changes, use new recordings for new unseen claims.
+
+For Sony digits, record two separate presses for 1–9 and keep the repeats inside each press together. Mark ambiguous repeat boundaries. Teach 1, 2, 4 and 9 and score 3 and 5–8. Keep this result separate from AC results.
+
+Collection sessions expose held-out answers to the recorder. Run live prediction in a separate continuous experiment. During that demo the allowed claim is “not heard by Node A during this experiment.” An AC remote passes collection only if both recordings match at every temperature and all held-out answers are exact. Recommend prediction with two passing remotes and no wrong answers. A single passing remote leaves no backup remote. With no recordings, the demo choice is UNDECIDED.
