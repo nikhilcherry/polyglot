@@ -4,3 +4,11 @@ __pycache__/
 data/
 .env
 .pytest_cache/
+.venv-*/
+.pio/
+.pio-core/
+secrets.h
+*.bin
+*.elf
+*.map
+*.egg-info/

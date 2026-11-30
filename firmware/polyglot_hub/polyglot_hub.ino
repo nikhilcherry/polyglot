@@ -1,3 +1,4 @@
+// LEGACY: DO NOT FLASH. The external pin assignments conflict with the Heltec V3.
 // Polyglot hub firmware (ESP32). Speaks the same JSON-lines protocol as polyglot/hub.py's SimHub.
 //
 //  hub -> server : {"ev":"rx","src":"ir|rf433","proto":"NEC","addr":"b32","cmd":"0x20DF10EF"}

@@ -1,0 +1,22 @@
+{
+  "source": "Indoor bench report supplied by the project owner (P1.6, 2026-11-08). Reference only: indoor results say nothing about outdoor range or regulatory compliance.",
+  "nodes": {"C1E2B70C": "A", "C1E2B358": "B"},
+  "radio": {
+    "freq_mhz": 866.0,
+    "bw_khz": 125.0,
+    "sf": 7,
+    "cr": 5,
+    "preamble": 8,
+    "crc": 1,
+    "tx_min": -9,
+    "tx_max": 0,
+    "max_packet": 64
+  },
+  "indoor_results": {
+    "chat_delivered": 38,
+    "chat_sent": 40,
+    "chat_latency_median_ms": [111, 191],
+    "rssi_dbm": -65,
+    "snr_db": 12
+  }
+}

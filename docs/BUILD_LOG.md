@@ -1,0 +1,15 @@
+# Polyglot build log
+
+## November 30, 2026, before the event
+
+Nikhil supplied `START_STATUS=PREBUILD_ALLOWED` and reported CodeRIT permission for pre-event work. No event start has been recorded. AI coding tools were used for the finale work. Git records the actual dates.
+
+The starting Polyglot commit was `be44fe231d2015117ede7bb737beff86fd90109a`. It contained a Python daemon, a simulated hub, MCP tools, a browser page, an offline parser, six tests and a legacy ESP32 sketch. Those six tests passed on Linux before changes.
+
+Shreyas Rajshekar contributed the DriveLink baseline and IR bring-up sketches from [lora_](https://github.com/shreyasrajshekar/lora_/tree/18e9c933dff5b6d67c181e9e89c03803650aeed7). The local firmware/node copy includes DriveLink source, settings, docs, tests and tools. The separate 02_ir_rx_dump sketch is the reference for recording import. That revision contains no WiZ sketch or repository license file.
+
+The unchanged prediction experiment was already present in the separate whackiest-2026 folder, which is not a Git checkout. Its raw.txt contains software-generated IR timings. The real recordings folder was empty at the start check.
+
+The original experiment reproduced 304 right, 0 wrong, 144 abstentions with three taught temperatures at 4% jitter. Of 60 synthetic encoders, 56 were usable and 38 had all intermediate predictions right. Five-temperature in-range runs gave 228/0/108 at 4%, 228/0/114 with receiver bias, 222/0/114 at 8%, and 85/11/240 at 12% (right/wrong/abstained). The out-of-range-inclusive run gave two wrong. Each of three wrong-label controls abstained 336 times. These are baseline results for the pre-existing scripts.
+
+The initial outdoor-tool test collection in the original Python environment failed because matplotlib was missing. A separate Python environment for finale checks includes this dependency. PlatformIO Core 6.1.19 has its own environment.
