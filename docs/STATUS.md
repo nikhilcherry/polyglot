@@ -15,7 +15,7 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 | Three-bulb WiZ adapter | LOCAL TEST | 5fc021b, 29 loopback cases including delayed replies, missing bulbs and cancellation |
 | Two-node and one-node application images | COMPILED | Public configuration at the board integration checkpoint described in BUILD_LOG |
 | Four-step stage page and repeated user interface demonstrations | NOT BUILT | The server-side flows are exercised. The new page is pending |
-| Restricted MCP, stage sentences and Claude inventory | NOT BUILT | Group 2 MCP builder in progress |
+| Restricted MCP and stage sentences | LOCAL TEST | 3347ef7, 20 passing tests. Live Claude inventory UNVERIFIED on this host |
 | Recording importer and sealed evaluation | NOT BUILT | Real recording NOT DONE. No recording supplied |
 | Final clean-copy check and human bench | NOT BUILT | Final review and human measurements pending |
 
@@ -54,3 +54,7 @@ Group 2 started from fe97dc6. Three Codex builders own the HTTP/server lifecycle
 The server, WiZ and storage branches were merged at 278fd67, 04ca867 and 717c099 respectively. The lead reran all three groups of component tests. Codex workflow /root/mcp is the fourth builder of Group 2 and brings the cumulative agent count to 14. The first integrated two-node board application and the explicit one-node backup both compiled. No firmware was uploaded.
 
 The board composition commit is df1f509. Read-only access to archived attempts is at da15b6c. At f697848 the call-button and the predicted-temperature demos both passed across the real C++ USB, capture, matching, storage and virtual radio stack with three loopback WiZ peers. These are LOCAL TEST results. At this checkpoint the integrated Linux test run had 484 passes and one deliberately deselected test for the pending MCP parser. It is not the final check.
+
+Group 2 complete. MCP and the offline parser are LOCAL TEST at 3347ef7. Twenty stdio, typed-route, parser and launcher tests passed after the last merge. With the actual merged daemon running on loopback, the lead also ran the launcher health check. The thirteen-tool server responded and the installed Claude CLI registry reported four enabled plugins. No live model session started. Live Claude inventory and the ten live stage-sentence sessions remain UNVERIFIED.
+
+The next Group 3 builders are /root/web and /root/recordings for the page, evaluation and repeatable stage checks. The existing feature table will be reconciled with their evidence at the next checkpoint.
