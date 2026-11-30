@@ -7,8 +7,14 @@ TriggerTable Store::triggers() const {
   if (!healthy()) return t;
   t.generation = generation();
   for (size_t i = 0; i < EXACT_SLOTS; ++i) if (codes_[i].bits) t.codes[i] = &codes_[i];
-  for (size_t i = 0; i < MATCHER_SLOTS; ++i)
-    if (matchers_[i].rowCount) t.matchers[i] = &matchers_[i];
+  // Only active tables participate in run-time temperature agreement.
+  for (uint8_t id = 1; id <= 32; ++id) {
+    const auto* r = rule(id);
+    if (r && r[2] >= FIRST_MATCHER_SLOT) {
+      const auto slot = r[2] - FIRST_MATCHER_SLOT;  // validated on write and boot
+      t.matchers[slot] = &matchers_[slot];
+    }
+  }
   return t;
 }
 const uint8_t* Store::rule(uint8_t id) const {
@@ -39,8 +45,8 @@ const char* Store::putRule(const uint8_t r[6]) {
   if (!r || r[0] != 1 || r[1] < 1 || r[1] > 32 || r[2] > 36 || r[3] != dest_ ||
       (r[4] != 240 && r[4] != 241) || r[5] != 1) return "bad_rule";
   if (auto err = verify()) return err;
-  const auto t = triggers();
-  if (!r[2] || (r[2] <= 32 ? !t.codes[r[2]-1] : !t.matchers[r[2]-33])) return "missing_trigger";
+  // Teaching can bind a stored trigger even before it participates in live matching.
+  if (!r[2] || (r[2] <= EXACT_SLOTS ? !codes_[r[2]-1].bits : !digest(r[2]))) return "missing_trigger";
   if (const auto* old = rule(r[1])) return memcmp(old, r, 6) ? "in_use" : nullptr;
   memcpy(payload_ + RULE_OFFSET + 6*(r[1]-1), r, 6);
   return commit();

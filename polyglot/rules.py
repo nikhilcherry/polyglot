@@ -26,6 +26,7 @@ CAPTURE_IDLE_US = 50_000
 MAGIC = b"PGM"
 
 Window = tuple[int, int]
+RuleHit = tuple[int, int, int | None]  # rule id, slot, matching temperature (None for exact)
 
 
 # --------------------------------------------------------------------------- matcher table
@@ -264,7 +265,7 @@ class Decision:
     slot: int | None = None
     temperature: int | None = None
     gated: bool = False           # ignored because the 700 ms silence gate was closed
-    signature: tuple = ()        # all matching rule IDs, slots and whole-frame temperatures
+    signature: tuple[RuleHit, ...] = ()
     matched: list[int] = field(default_factory=list)  # every enabled rule that matched (lowest fires)
 
 
@@ -287,22 +288,40 @@ class TriggerEngine:
                 timings: list[int] | None, overflow: bool = False, enabled: bool = True) -> Decision:
         gate_open = self.last_end_ms is None or (start_ms - self.last_end_ms) >= SILENCE_MS
         self.last_end_ms = end_ms if self.last_end_ms is None else max(self.last_end_ms, end_ms)
-        d = Decision(gated=not gate_open)
-        if not enabled:
-            return d
-        hits: list[tuple[int, int, int | None]] = []  # (rule id, slot, temperature)
+        if not enabled or overflow:
+            return Decision(gated=not gate_open)
+        hits: list[RuleHit] = []
+        temperatures: dict[int, int | None] = {}
         for rid in sorted(self.rules):
-            _, _, slot, _, _, _ = self.rules[rid]
-            if slot in self.codes:
-                if code is not None and not overflow and self.codes[slot] == code:
-                    hits.append((rid, slot, None))
+            _, _, slot, _, _, active = self.rules[rid]
+            if not active:
+                continue
+            if slot in self.codes and self.codes[slot] == code:
+                hits.append((rid, slot, None))
             elif slot in self.matchers and slot in MATCHER_SLOTS and timings:
-                temp = self.matchers[slot].classify(timings, overflow)
+                if slot not in temperatures:
+                    temperatures[slot] = self.matchers[slot].classify(timings)
+                temp = temperatures[slot]
                 if temp is not None:
                     hits.append((rid, slot, temp))
-        d.signature = tuple(hits)
-        d.matched = [h[0] for h in hits]
-        if hits and gate_open:
+        if len({temp for temp in temperatures.values() if temp is not None}) > 1:
+            hits = [hit for hit in hits if hit[2] is None]
+        return self._decision(tuple(hits), gated=not gate_open)
+
+    def continue_press(self, previous: Decision, current: Decision) -> Decision | None:
+        if previous.signature == current.signature:
+            return previous
+        # The whole set of matching tables and their temperature must stay consistent.
+        # An exact button has independent evidence on every frame of the same press.
+        before = tuple(hit for hit in previous.signature if hit[2] is not None)
+        after = tuple(hit for hit in current.signature if hit[2] is not None)
+        surviving = tuple(hit for hit in previous.signature
+                          if hit in current.signature and (hit[2] is None or before == after))
+        return self._decision(surviving) if surviving else None
+
+    def _decision(self, hits: tuple[RuleHit, ...], gated: bool = False) -> Decision:
+        d = Decision(gated=gated, signature=hits, matched=[h[0] for h in hits])
+        if hits and not gated:
             rid, slot, temp = hits[0]
             r = self.rules[rid]
             d.fired, d.rule, d.slot, d.temperature = True, rid, slot, temp
