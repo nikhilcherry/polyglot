@@ -1,16 +1,251 @@
 {
   "valid": [
-    {"req":1,"op":"hello"},
-    {"req":2,"op":"code_put","slot":1,"code":{"proto":"SONY","bits":12,"value":"0xA90"}},
-    {"req":3,"op":"rule_put","rule":[1,1,1,2,240,1]},
-    {"req":4,"op":"action_run","action":241}
+    {
+      "req": 1,
+      "op": "hello",
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 2,
+      "op": "code_put",
+      "slot": 1,
+      "code": {
+        "proto": "SONY",
+        "bits": 12,
+        "value": "0xA90"
+      },
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 3,
+      "op": "rule_put",
+      "rule": [
+        1,
+        1,
+        1,
+        2,
+        240,
+        1
+      ],
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 4,
+      "op": "action_run",
+      "action": 241,
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "req": 5,
+      "op": "experiment_start",
+      "experiment": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "req": 6,
+      "op": "experiment_stop",
+      "experiment": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "req": 7,
+      "op": "list"
+    }
   ],
   "invalid": [
-    {"req":true,"op":"hello"},
-    {"req":0,"op":"hello"},
-    {"req":1,"op":"tx","raw":[500,500]},
-    {"req":2,"op":"code_put","slot":240,"code":{"proto":"SONY","bits":12,"value":"0xA90"}},
-    {"req":3,"op":"rule_put","rule":[1,1,1,2,242,1]},
-    {"req":4,"op":"action_run","action":1}
+    {
+      "req": true,
+      "op": "hello",
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 0,
+      "op": "hello",
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 1,
+      "op": "tx",
+      "raw": [
+        500,
+        500
+      ],
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 2,
+      "op": "code_put",
+      "slot": 240,
+      "code": {
+        "proto": "SONY",
+        "bits": 12,
+        "value": "0xA90"
+      },
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 3,
+      "op": "rule_put",
+      "rule": [
+        1,
+        1,
+        1,
+        2,
+        242,
+        1
+      ],
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 4,
+      "op": "action_run",
+      "action": 1,
+      "session": "01010101010101010101010101010101"
+    },
+    {
+      "req": 1,
+      "op": "hello"
+    }
+  ],
+  "replies": [
+    {
+      "session": "01010101010101010101010101010101",
+      "ev": "reply",
+      "req": 1,
+      "ok": true,
+      "version": 1,
+      "node": "A",
+      "boot": "abababababababababababababababab",
+      "seq": 0,
+      "simulated": true,
+      "build": "two-node",
+      "capture_idle_us": 50000,
+      "capture_capable": true,
+      "generation": 1,
+      "store_state": "ok",
+      "execution_enabled": true
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "ev": "reply",
+      "req": 2,
+      "ok": true,
+      "slot": 1,
+      "code": {
+        "proto": "SONY",
+        "bits": 12,
+        "value": "0xA90"
+      }
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "ev": "reply",
+      "req": 3,
+      "ok": true,
+      "rule": [
+        1,
+        1,
+        1,
+        2,
+        240,
+        1
+      ]
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "ev": "reply",
+      "req": 4,
+      "ok": true,
+      "request_id": "0102030405060708"
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "ev": "reply",
+      "req": 5,
+      "ok": true,
+      "boot": "abababababababababababababababab",
+      "seq": 0,
+      "now_ms": 9200,
+      "receiver_idle": true,
+      "capture_loss": false
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "ev": "reply",
+      "req": 6,
+      "ok": true,
+      "boot": "abababababababababababababababab",
+      "seq": 0,
+      "now_ms": 9200,
+      "receiver_idle": true,
+      "capture_loss": false
+    },
+    {
+      "session": "01010101010101010101010101010101",
+      "ev": "reply",
+      "req": 7,
+      "ok": true,
+      "codes": [],
+      "matchers": [],
+      "rules": [],
+      "experiment": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "generation": 1,
+      "store_state": "ok",
+      "execution_enabled": true,
+      "boot": "abababababababababababababababab",
+      "seq": 0,
+      "now_ms": 9200,
+      "receiver_idle": true,
+      "capture_loss": false
+    },
+    {
+      "ev": "reply",
+      "req": 2,
+      "session": "01010101010101010101010101010101",
+      "ok": false,
+      "error": "in_use"
+    }
+  ],
+  "events": [
+    {
+      "ev": "raw",
+      "boot": "abababababababababababababababab",
+      "experiment": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "seq": 1,
+      "start_ms": 9300,
+      "end_ms": 9305,
+      "timings": [
+        500,
+        500,
+        500
+      ],
+      "overflow": false,
+      "capture_loss": false
+    },
+    {
+      "ev": "rx",
+      "node": "A",
+      "start_ms": 9300,
+      "end_ms": 9305,
+      "seq": null,
+      "repeat": false,
+      "code": {
+        "proto": "SONY",
+        "bits": 12,
+        "value": "0xA90"
+      }
+    },
+    {
+      "ev": "fire",
+      "rule": 1,
+      "action": 240,
+      "request_id": "0102030405060708",
+      "stage": "delivered"
+    },
+    {
+      "ev": "error",
+      "error": "capture_loss"
+    }
   ]
 }

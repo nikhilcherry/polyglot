@@ -16,3 +16,5 @@ Record the operator, UTC time, firmware commit, build, board role, remote model 
 | 10 | Test the separate ONE-NODE BACKUP image. Record that no LoRa link was involved, verify its screen label and independently confirm every bulb. | |
 
 Hardware remains NO-GO until the team records and reviews the relevant results. A LoRa ACK indicates delivery; a fresh report from each configured bulb establishes reported state. Neither measures emitted light.
+
+Record minimum heap, largest free block, capture continuation boundaries, loss flag under deliberate stalls, maximum verified-save time, ACK service delay during writes and separate press/release evidence here: __________________.

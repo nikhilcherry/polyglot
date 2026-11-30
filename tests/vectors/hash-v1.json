@@ -1,0 +1,13 @@
+{
+  "record": {
+    "version": 1,
+    "experiment": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "temperature": 25,
+    "parts": [
+      "011"
+    ],
+    "nonce": "efefefefefefefefefefefefefefefef"
+  },
+  "canonical": "{\"experiment\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"nonce\":\"efefefefefefefefefefefefefefefef\",\"parts\":[\"011\"],\"temperature\":25,\"version\":1}",
+  "sha256": "d8b2a600c25e691d9fa2ac51651db5ff8149462177ccc6e6556262a3743bb90d"
+}
