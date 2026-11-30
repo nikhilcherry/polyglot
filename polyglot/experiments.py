@@ -132,7 +132,7 @@ class Experiments:
                 or e["status"] == "invalid"
             ):
                 raise StateError("start_fence")
-            e["status"] = "running"
+            e.update(status="running", start_ms=f["now_ms"], fence_ms=f["now_ms"])
         except (HubError, StateError):
             self.invalidate("start_fence")
             self.host.save()
@@ -153,6 +153,7 @@ class Experiments:
                 f["boot"] != e["boot"]
                 or f["seq"] > e["seq"]
                 or f["seq"] < preceding_seq
+                or (stop and f["seq"] != e["seq"])
                 or f["now_ms"] < e.get("fence_ms", 0)
                 or f["capture_loss"]
                 or (not stop and f["experiment"] != e["id"])
@@ -211,24 +212,28 @@ class Experiments:
         if r["status"] != "waiting" or raw["seq"] != r["after_seq"] + 1:
             return
         prev = self.store.raw(self.exp["id"], raw["seq"] - 1)
-        independent = not prev or raw["start_ms"] - prev["end_ms"] >= SILENCE
+        observed_since = prev["end_ms"] if prev else self.exp.get("start_ms", r["after_ms"])
+        independent = raw["start_ms"] - observed_since >= SILENCE
         r.update(
             seq=raw["seq"],
             status="captured" if independent and raw["start_ms"] > r["after_ms"] else "ambiguous",
         )
 
-    def continuation(self, raw, end_seq, profile):
-        """Check every adjoining frame until release, including held repeats."""
-        bits = predict.frame(raw, profile)
-        prev = raw
+    def continuation(self, raw, end_seq, profile, parts):
+        """Track the whole press's release boundary even after its evidence conflicts."""
+        last_end = raw["end_ms"]
+        consistent = parts is not None
         for seq in range(raw["seq"] + 1, end_seq + 1):
             nxt = self.store.raw(self.exp["id"], seq)
-            if nxt["start_ms"] - prev["end_ms"] >= SILENCE:
+            if nxt["start_ms"] - last_end >= SILENCE:
                 break
-            if predict.frame(nxt, profile) != bits:
-                raise ValueError("ambiguous continuation")
-            prev = nxt
-        return prev["end_ms"]
+            last_end = nxt["end_ms"]
+            if consistent:
+                try:
+                    consistent = predict.frame(nxt, profile) == parts
+                except ValueError:
+                    consistent = False
+        return last_end, consistent
 
     async def confirm(self, request_id, seq, temperature):
         e = self.require("running")
@@ -247,9 +252,12 @@ class Experiments:
         pair = [self.store.raw(e["id"], s) for s in row["seqs"]] if row else []
         try:
             profile = predict.make_profile(pair + [raw])
-            if pair and predict.frame(pair[0], profile) != predict.frame(raw, profile):
+            parts = predict.frame(raw, profile)
+            if pair and predict.frame(pair[0], profile) != parts:
                 raise ValueError("presses differ")
-            last_end = self.continuation(raw, f["seq"], profile)
+            last_end, consistent = self.continuation(raw, f["seq"], profile, parts)
+            if not consistent:
+                raise ValueError("ambiguous continuation")
         except ValueError:
             r["status"] = "ambiguous"
             self.host.save()
@@ -263,6 +271,7 @@ class Experiments:
         row["seqs"].append(seq)
         row["complete"] = len(row["seqs"]) == 2
         r["status"] = "confirmed"
+        e["solution"] = None
         self.host.save()
         return r
 
@@ -430,18 +439,18 @@ class Experiments:
         self.host.save(raw)
 
     async def close_attempt(self):
-        e = self.exp
         a = self.pending_attempt()
         if not a or a["status"] != "closing":
             return
         f = await self.fence()
-        if a["status"] != "closing":
-            return
+        if a["status"] == "closing" and self.finish_attempt(a, f):
+            self.host.save()
+
+    def finish_attempt(self, a, f):
+        """Compare the owned frame once the ordered fence proves the press has ended."""
         lock = self.verified_lock()
-        raw = self.store.raw(e["id"], a["seq"])
+        raw = self.store.raw(self.exp["id"], a["seq"])
         profile = lock["profile"]
-        reason = None
-        parts = None
         try:
             if raw["start_ms"] <= a["after_ms"]:
                 raise ValueError("boundary")
@@ -453,32 +462,37 @@ class Experiments:
                 candidate = alternate_shape(raw, profile)
                 parts = predict.frame(raw, candidate)
                 profile = candidate
-            last_end = self.continuation(raw, f["seq"], profile)
         except ValueError:
-            reason = "unclassifiable_or_ambiguous"
-            last_end = raw["end_ms"]
+            parts = None
+        last_end, consistent = self.continuation(raw, f["seq"], profile, parts)
         if not f["receiver_idle"] or f["now_ms"] - last_end < SILENCE:
-            return
-        if reason:
-            result = "BAD CAPTURE"
+            return False
+        if not consistent:
+            result, reason = "BAD CAPTURE", "unclassifiable_or_ambiguous"
         elif self.scan(lock["profile"], parts, lock["seq"]) == "already_heard":
             result, reason = "INVALID: ALREADY HEARD", "actual_in_frozen_prefix"
         else:
             result = "MATCH" if parts == lock["parts"] else "MISMATCH"
             reason = "complete_frame_equal" if result == "MATCH" else "complete_frame_differs"
         a.update(status="finished", result=result, reason=reason, actual=parts)
-        self.host.save()
+        return True
 
     async def stop(self):
         e = self.require("running", "invalid")
-        await self.close_attempt()
-        if self.pending_attempt():
-            raise StateError("check_pending")
         if self.hub.experiment == e["id"]:
             if e["status"] == "invalid":
                 await self.host.ordered("experiment_stop", experiment=e["id"])
             else:
-                await self.fence(stop=True)
+                f = await self.fence(stop=True)
+                a = self.pending_attempt()
+                if a and a["status"] == "closing":
+                    if not self.finish_attempt(a, f):
+                        a.update(status="finished", result="BAD CAPTURE", reason="stopped_before_release")
+                elif a:
+                    if a["status"] == "armed" and a["after_seq"] == f["seq"] and f["receiver_idle"]:
+                        a.update(status="cancelled", reason="stopped_before_first_press")
+                    else:
+                        a.update(status="finished", result="BAD CAPTURE", reason="unverified_stop_boundary")
         elif e["status"] == "running":
             self.invalidate("stop_fence")
             self.host.save()

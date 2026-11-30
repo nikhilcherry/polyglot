@@ -2,8 +2,9 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import pytest
+from aiohttp.test_utils import TestClient, TestServer
 
-from polyglot.daemon import Polyglot
+from polyglot.daemon import Polyglot, make_app
 from polyglot.hub import HubError, SimHub
 from polyglot.server_store import StateError
 from polyglot.simnode import SimClock
@@ -261,5 +262,177 @@ def test_call_button_without_solver_and_without_server_after_save(tmp_path, monk
         assert restored.node_b.actions_run == 1
         assert restored.node.fire_log[-1]["rule"] == 1
         assert restored.net.all_on()
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize("delay, qualifies", [(1, False), (699, False), (700, True)])
+def test_first_teaching_press_needs_proved_release_across_start(tmp_path, delay, qualifies):
+    async def go():
+        async with room(tmp_path) as (pg, h):
+            e = pg.experiments
+            await e.start()
+            await press(pg, 18)
+            await e.stop()
+            await e.start()
+            # The request's own fence is only 1 ms before the first edge.
+            h.clock.advance(delay - 1)
+            request = await e.request(18)
+            h.clock.advance(1)
+            await h.press_temperature(18)
+            await pg.ordered("list")
+            h.clock.advance(701)
+            if qualifies:
+                await e.confirm(request["request_id"], request["seq"], 18)
+                assert e.public()["taught"][0]["seqs"] == [request["seq"]]
+            else:
+                with pytest.raises(StateError, match="capture_request_mismatch"):
+                    await e.confirm(request["request_id"], request["seq"], 18)
+                assert e.public()["taught"] == []
+                assert e.public()["heard"][0]["seq"] == request["seq"]
+                replacement = await e.request(18)
+                h.clock.advance(1)
+                await h.press_temperature(18)
+                await pg.ordered("list")
+                h.clock.advance(701)
+                await e.confirm(replacement["request_id"], replacement["seq"], 18)
+                assert e.public()["taught"][0]["seqs"] == [request["seq"] + 1]
+
+    asyncio.run(go())
+
+
+def test_ambiguous_check_waits_for_release_after_last_adjoining_frame(tmp_path):
+    async def go():
+        async with room(tmp_path) as (pg, h):
+            e = await teach(pg)
+            lock = await e.lock(25)
+            attempt = await e.arm()
+            await press(pg, 25)
+            h.clock.advance(500)
+            await h.press_temperature(24)
+            h.clock.advance(500)
+            await h.press_temperature(25)
+            await pg.ordered("list")
+            last_edge = e.public()["heard"][-1]["end_ms"]
+            h.clock.advance(last_edge + 699 - h.clock.now_ms())
+            await e.close_attempt()
+            assert (attempt["status"], attempt["result"]) == ("closing", None)
+            h.clock.advance(1)
+            await e.close_attempt()
+            assert (attempt["seq"], attempt["result"]) == (lock["seq"] + 1, "BAD CAPTURE")
+
+    asyncio.run(go())
+
+
+def test_new_teaching_clears_provisional_solution(tmp_path):
+    async def go():
+        async with room(tmp_path) as (pg, h):
+            e = await teach(pg)
+            assert (await e.solve(25))["status"] == "PREDICTED"
+            for _ in range(2):
+                r = await e.request(24)
+                await press(pg, 24, mode="dry")
+                h.clock.advance(701)
+                await e.confirm(r["request_id"], r["seq"], 24)
+                assert pg.snapshot()["experiment"]["solution"] is None
+            assert (await e.solve(25))["status"] == "ABSTAIN"
+
+    asyncio.run(go())
+
+
+def test_stop_unanswered_check_and_restart_into_exact_backup(tmp_path, monkeypatch):
+    def disabled(*args):
+        raise AssertionError("exact backup used prediction worker")
+
+    async def go():
+        h = SimHub(node_dir=tmp_path / "nodes", clock=SimClock(manual=True))
+        pg = Polyglot(h, tmp_path)
+        async with TestClient(TestServer(make_app(pg), host="127.0.0.1")) as client:
+            e = await teach(pg)
+            lock = await e.lock(25)
+            first = await e.arm()
+            await press(pg, 24)
+            h.clock.advance(700)
+            await e.close_attempt()
+            assert first["result"] == "MISMATCH"
+            prior = dict(first)
+            waiting = await e.arm()
+            human = {"Origin": str(client.make_url("/")).rstrip("/"), "X-Polyglot-Human": pg.human_token}
+            response = await client.post("/api/experiment/stop", json={}, headers=human)
+            assert response.status == 200
+            stopped = (await response.json())["experiment"]
+            assert stopped["stopped"] and stopped["status"] == "stopped"
+            assert (await pg.ordered("list"))["experiment"] is None
+            assert waiting["status"] == "cancelled"
+            assert waiting["reason"] == "stopped_before_first_press"
+            assert waiting["seq"] is waiting["actual"] is waiting["result"] is None
+            assert stopped["attempts"][lock["lock_hash"]] == [prior, waiting]
+            assert stopped["locks"] == [lock]
+            assert len(stopped["heard"]) == lock["seq"] + 1
+            history = await client.get(f"/api/history/{stopped['id']}")
+            assert (await history.json())["experiment"] == stopped
+        monkeypatch.setattr("polyglot.experiments.run_worker", disabled)
+        monkeypatch.setattr("polyglot.server_rules.run_worker", disabled)
+        async with room(tmp_path) as (pg, h):
+            assert pg.snapshot()["experiment"] == stopped
+            draft = await exact_draft(pg)
+            assert (await pg.rules.approve(draft["id"]))["status"] == "active"
+            h.clock.advance(7000)
+            await press(pg)
+            await h.settle()
+            assert h.net.all_on()
+            assert pg.snapshot()["experiment"] == stopped
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize("settled, expected", [(True, "MISMATCH"), (False, "BAD CAPTURE")])
+def test_first_press_racing_stop_owns_original_attempt(tmp_path, monkeypatch, settled, expected):
+    async def go():
+        async with room(tmp_path) as (pg, h):
+            e = await teach(pg)
+            lock = await e.lock(25)
+            waiting = await e.arm()
+            ordered = pg.ordered
+
+            async def press_at_stop(op, **fields):
+                if op == "experiment_stop":
+                    h.clock.advance(1)
+                    await h.press_temperature(24)
+                    if settled:
+                        h.clock.advance(700)
+                        await h.press_temperature(25)
+                        h.clock.advance(700)
+                return await ordered(op, **fields)
+
+            monkeypatch.setattr(pg, "ordered", press_at_stop)
+            stopped = await e.stop()
+            assert waiting["status"] == "finished"
+            assert (waiting["seq"], waiting["result"]) == (lock["seq"] + 1, expected)
+            if settled:
+                assert waiting["actual"] and waiting["actual"] != lock["parts"]
+            else:
+                assert waiting["reason"] == "stopped_before_release"
+            assert stopped["attempts"][lock["lock_hash"]] == [waiting]
+            assert stopped["heard"][lock["seq"]]["seq"] == waiting["seq"]
+            assert stopped["stopped"]
+
+    asyncio.run(go())
+
+
+def test_unverified_stop_keeps_check_interruption_visible(tmp_path):
+    async def go():
+        async with room(tmp_path) as (pg, h):
+            e = await teach(pg)
+            lock = await e.lock(25)
+            attempt = await e.arm()
+            h.faults.arm("drop_reply", op="experiment_stop")
+            with pytest.raises(HubError):
+                await e.stop()
+            record = pg.snapshot()["experiment"]
+            assert record["status"] == "invalid"
+            assert attempt["result"] == "BAD CAPTURE"
+            assert attempt["reason"] == "capture_loss"
+            assert record["attempts"][lock["lock_hash"]] == [attempt]
 
     asyncio.run(go())
