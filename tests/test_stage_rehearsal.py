@@ -10,7 +10,7 @@ from polyglot.simhub import SimHub
 from polyglot.simnode import SimClock
 
 
-async def stage(path, prediction, seed):
+async def stage(path, prediction, seed, judge_temperature):
     nodes = path / "nodes"
     hub = SimHub(node_dir=nodes, clock=SimClock(manual=True), seed=seed)
     pg = Polyglot(hub, path / "laptop")
@@ -46,7 +46,7 @@ async def stage(path, prediction, seed):
                     assert captured["request_id"] == req["request_id"]
                     await post("/api/experiment/confirm", dict(value, request_id=req["request_id"],
                                                               seq=captured["seq"]), human)
-            target = {"temperature": 25}
+            target = {"temperature": judge_temperature}
             solved = (await post("/api/experiment/solve", target))["solution"]
             lock = (await post("/api/prediction/lock", target))["lock"]
             assert lock["parts"] == solved["parts"]
@@ -83,7 +83,9 @@ async def stage(path, prediction, seed):
     assert not reboot.connected and reboot.net.all_off()
     reboot.clock.advance(7000)
     if prediction:
-        await reboot.press_temperature(22, repeats=2)
+        # Trigger with a different untaught temperature from the judge's check.
+        trigger_temperature = 23 if judge_temperature == 22 else 22
+        await reboot.press_temperature(trigger_temperature, repeats=2)
     else:
         await reboot.press("call_button", repeats=2)
     await reboot.settle()
@@ -91,7 +93,7 @@ async def stage(path, prediction, seed):
     fired = reboot.node.fire_log[0]
     assert fired["rule"] == 1 and fired["action"] == 240
     if prediction:
-        assert fired["temperature"] == 22
+        assert fired["temperature"] == trigger_temperature
     assert reboot.node_b.actions_run == 1 and reboot.net.all_on()
     assert len(reboot.net.bulbs) == 3
     for bulb in reboot.net.bulbs.values():
@@ -110,6 +112,8 @@ def test_ten_consecutive_stage_runs(tmp_path, prediction, monkeypatch):
         monkeypatch.setattr("polyglot.predict.build_matcher", solver_disabled)
 
     async def rehearse():
-        for run in range(1, 11):
-            await stage(tmp_path / f"run-{run}", prediction, seed=run)
+        # Give every eligible judge choice a full lock, first press and cold boot.
+        judge_choices = (25, 19, 27, 23, 20, 26, 22, 24, 19, 25)
+        for run, choice in enumerate(judge_choices, start=1):
+            await stage(tmp_path / f"run-{run}", prediction, seed=run, judge_temperature=choice)
     asyncio.run(rehearse())
