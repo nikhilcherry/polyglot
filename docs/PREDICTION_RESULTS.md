@@ -21,7 +21,7 @@ Positive mark bias adds 80 µs to each mark and subtracts 80 µs from each gap. 
 
 At three taught temperatures and 4% jitter, the original script returned 304 correct, zero wrong and 144 abstentions. Thirty-eight encoders got every eligible target right. The evaluator checked the first timing stream against all 878 original labelled signals before scoring held-out targets. The finale solver kept 254 of the 304 original successes. Twenty-four fell outside the supported within-part mark shape, sixteen ended in an empty part, and ten had multiple fitting explanations that disagreed. It also answered eight formerly abstained targets correctly. This gives 262 correct at the stricter threshold. The original five-temperature, 12% run produced eleven wrong answers.
 
-The frozen test manifest SHA-256 is `4044558f61103a5c1ee91755a2ca7f94abc4d58ecac934e9c795c371ef7871a5`. Per-encoder rows include abstention reasons for every condition. [Per-encoder CSV](evidence/synthetic-by-encoder.csv)
+The revised test manifest SHA-256 is `8fd8387e7a267433f9513291b2547c3420a081539f42b8b3d456f49350996f16`. The first manifest was `4044558f61103a5c1ee91755a2ca7f94abc4d58ecac934e9c795c371ef7871a5`. Independent review found that its duplicate-sequence control abstained because it lacked an event type. The revised control supplies the event type and reaches the duplicate-sequence check. The original missing-metadata case remains covered. All 149 revised controls abstained, and the full rerun agreed with all 868 published encoder rows. [Per-encoder CSV](evidence/synthetic-by-encoder.csv)
 
 To regenerate the full JSON report, including individual target outcomes and original-to-finale transitions, run from the checkout root.
 
