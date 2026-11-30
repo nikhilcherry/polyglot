@@ -6,7 +6,7 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 |---|---|---|
 | Original hub, parser and approval | SIMULATED | Six baseline tests at be44fe2 |
 | Original prediction experiment | LOCAL TEST | Baseline at 22900bf. The 12% noise case produced eleven wrong answers |
-| Finale solver, framing and table generation | LOCAL TEST | Solver ae0e8d3, native matcher c37660e, shared vector and cross-language tests. Final synthetic benchmark pending |
+| Finale solver, framing and table generation | LOCAL TEST | Solver ae0e8d3, native matcher c37660e and benchmark 2ba4f03. Across 14 conditions the solver gave 928 correct predictions and 4,952 abstentions. All observed wrong-answer counts were zero. Sealed final check pending |
 | Receive-only capture, press gate, USB fencing | LOCAL TEST | Native capture c37660e, line serialization b2090d6. The simulated Sony press now goes through the firmware decoder at bca5846 |
 | Two persistent nodes, independent exact-call backup and fault injection | SIMULATED | Hub c4edc99, server fd60211, verified saves e3d1438 |
 | Experiment history, locks, attempt ownership, rule approval and reconciliation | SIMULATED | Twelve server integration tests at fd60211. The lead reran them after merging |
@@ -60,3 +60,5 @@ Group 2 complete. MCP and the offline parser are LOCAL TEST at 3347ef7. Twenty s
 The next Group 3 builders are /root/web and /root/recordings for the page, evaluation and repeatable stage checks. The existing feature table will be reconciled with their evidence at the next checkpoint.
 
 Group 3 finished. /root/web produced the keyboard-operated projector and mobile UI at f756fdc; /root/recordings produced recording import, the synthetic evaluation and two ten-run rehearsals at 2ba4f03. Agent count 16 including the six initial Claude workflows. The lead reran the merged browser/history tests (2 passed) and recording/stage tests (25 passed). No observed wrong synthetic predictions. The comparison by noise and encoder is in PREDICTION_RESULTS.md. The live simulator is available on the laptop at port 8770.
+
+Phase 3 integration. The local check started at f4e03cb and passed 532 Python/host integration cases, all 152 DriveLink native cases, both synthetic benchmarks, both public board builds, a configured compile-only board build and repository hygiene. This was an integration run during development. Workflow /root/join brings the total agent count to 17. It reproduced a radio receive clock-order error and a USB capture snapshot that mixed observations from different times. The fixes are b1751cf and dbdfbc4. Its 54 affected tests passed. The lead separately reran four radio/room cases and six storage/USB cases after the merges. Sony-only source recordings now leave the AC demo choice UNDECIDED at ab1889f. All 23 recording tests passed.
