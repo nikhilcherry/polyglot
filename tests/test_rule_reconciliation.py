@@ -1,4 +1,7 @@
 import asyncio
+import json
+import multiprocessing
+import os
 from contextlib import asynccontextmanager
 
 import pytest
@@ -7,7 +10,7 @@ from aiohttp.test_utils import TestClient, TestServer
 from polyglot.daemon import Polyglot, make_app
 from polyglot.simhub import SimHub
 from polyglot.simnode import SimClock
-from test_server_finale import exact_draft
+from test_server_finale import exact_draft, press, teach
 
 
 def daemon(path):
@@ -136,5 +139,90 @@ def test_disabled_list_revokes_rule_across_public_views(tmp_path, observer):
             for result in await projections(client, human, approved["id"]):
                 assert result["drift"] == []
                 assert (result["rules"][0]["status"], result["rules"][0]["outcome"]) == ("active", "confirmed")
+
+    asyncio.run(go())
+
+
+def crash_during_approval(path, trigger_type, last_write):
+    async def go():
+        pg = daemon(path)
+        await pg.connect()
+        # An unrelated node-owned slot must continue to appear in drift.
+        await pg.hub.request("code_put", slot=20, code={"proto": "SONY", "bits": 12, "value": "0x345"})
+        if trigger_type == "code":
+            draft = await exact_draft(pg)
+        else:
+            exp = await teach(pg)
+            await exp.lock(25)
+            await exp.arm()
+            await press(pg, 25)
+            pg.hub.clock.advance(700)
+            await exp.close_attempt()
+            draft = await pg.rules.propose({"range": {"below": 24}, "action": "amma_light_on"}, "MCP")
+            await exp.stop()
+        request = pg.hub.request
+
+        async def crash_after_write(op, **fields):
+            reply = await request(op, **fields)
+            if op == last_write:
+                os._exit(77)
+            return reply
+
+        pg.hub.request = crash_after_write
+        await pg.rules.approve(draft["id"])
+
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize(("trigger_type", "last_write", "legacy"), [
+    ("code", "code_put", False),
+    ("code", "rule_put", False),
+    ("code", "rule_put", True),
+    ("matcher", "matcher_commit", False),
+    ("matcher", "rule_put", True),
+])
+def test_recover_only_the_verified_approved_trigger_after_process_death(tmp_path, trigger_type, last_write, legacy):
+    writer = multiprocessing.get_context("spawn").Process(
+        target=crash_during_approval, args=(tmp_path, trigger_type, last_write)
+    )
+    writer.start()
+    try:
+        writer.join(10)
+        assert writer.exitcode == 77
+    finally:
+        if writer.is_alive():
+            writer.kill()
+            writer.join()
+
+    if legacy:
+        # Older daemons could persist the verified active rule without its inventory record.
+        previous = daemon(tmp_path)
+        draft = next(iter(previous.store.state["drafts"].values()))
+        draft.update(status="active", outcome="confirmed")
+        previous.store.state["inventory"] = {"codes": [], "matchers": []}
+        previous.save()
+        previous.store.close()
+
+    async def go():
+        async with room(tmp_path) as (pg, client, human):
+            state = await (await client.get("/api/state")).json()
+            draft = state["drafts"][0]
+            expected_drift = {"unexpected_codes_slot_20"}
+            if last_write != "rule_put":
+                expected_drift.add("rule_1_different_or_missing")
+            for result in await projections(client, human, draft["id"]):
+                assert set(result["drift"]) == expected_drift
+                assert result["rules"][0]["status"] == ("active" if last_write == "rule_put" else "failed")
+            assert all(json.loads(line)["op"] in {"hello", "list"} for line in pg.hub.sent_lines)
+
+        # Rules may be cleared independently of their retained triggers.
+        async with room(tmp_path) as (pg, client, human):
+            response = await client.post("/api/reset", json={}, headers=human)
+            assert (await response.json())["reset"] == "confirmed"
+            state = await (await client.get("/api/state")).json()
+            assert state["drift"] == ["unexpected_codes_slot_20"]
+            node = await pg.ordered("list")
+            assert [row["slot"] for row in node["codes"]] == ([1, 20] if trigger_type == "code" else [20])
+            assert [row["slot"] for row in node["matchers"]] == ([33] if trigger_type == "matcher" else [])
 
     asyncio.run(go())
