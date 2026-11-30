@@ -161,6 +161,21 @@ async def test_experiment_captures_every_frame_loss_fences_and_suppresses_rules(
 
 
 @scenario
+async def test_truncation_latches_loss_until_the_next_experiment(h, events):
+    await h.request("experiment_start", experiment=EXP)
+    await h.press_temperature(22, truncated=True)
+    await h.press_temperature(23)
+    fence = await h.request("list")
+    stop = await h.request("experiment_stop", experiment=EXP)
+    await h.wait_consumed(stop.event_cursor)
+    raw = [(e["seq"], e["overflow"], e["capture_loss"]) for e in events if e["ev"] == "raw"]
+    assert raw == [(1, True, True), (2, False, True)]
+    assert any(e.get("error") == "capture_loss" for e in events)
+    assert all(f["seq"] == 2 and f["capture_loss"] for f in (fence, stop))
+    assert not (await h.request("experiment_start", experiment="cd" * 16))["capture_loss"]
+
+
+@scenario
 async def test_unknown_write_requires_fence_and_is_never_replayed(h, events):
     h.faults.arm("late_reply", op="code_put", delay_s=0.070)
     err = await error("timeout", h.request("code_put", slot=1, code=CODE))

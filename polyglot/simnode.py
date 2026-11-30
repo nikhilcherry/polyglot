@@ -886,6 +886,8 @@ class SimNodeA:
             if self.faults.take("capture_loss") is not None or len(self.raw_queue) >= 4:
                 self._lost_capture()
                 return
+            if overflow:
+                self.capture_loss = self.loss_notice = True
             raw = {"ev": "raw", "boot": self.boot_id, "experiment": self.experiment, "seq": seq,
                    "start_ms": start_ms, "end_ms": end_ms, "timings": timings[:P.MAX_TIMINGS],
                    "overflow": overflow, "capture_loss": self.capture_loss}
