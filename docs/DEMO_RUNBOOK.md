@@ -25,3 +25,9 @@ Use the taught exact-code path independently of the solver. Teach two distinct p
 ## Between runs or on failure
 
 Reconnect and read the node inventory. Show any drift. Reset and wait for A to confirm that rules are empty. Taught codes, matchers and history remain available. Separately request bulbs off and wait for all bulbs to confirm. For an unknown save or unknown action result, show the uncertainty. Never treat the LoRa ACK as bulb confirmation. Use a separately tested ONE-NODE BACKUP only after announcing the build switch. If neither hardware route is qualified, use the simulator and keep SIMULATED visible.
+
+### Claude availability on this setup
+
+With the simulator running, use `scripts/claude-demo.sh --check` on a separate terminal to check the actual Polyglot stdio server, daemon and local Claude plugin inventory. The local Claude 2.1.332 registry reported four enabled plugins under restricted flags with an empty temporary configuration. The requested plugin-free live inventory is UNVERIFIED and the ten live Claude sessions were not run. Use the page's clearly labelled “Offline parser, no AI” path here. The two stage sentences are “If Amma sets the AC below 24, turn on my light” and “When the call button is pressed, turn on Amma's light.”
+
+On an independently suitable setup the launcher accepts one stage sentence per fresh session and checks machine-reported startup capabilities before sending it. A missing or unexpected inventory stops the session. A local program with unrestricted HTTP or file access could still obtain the human token. The launcher is a demo safeguard.

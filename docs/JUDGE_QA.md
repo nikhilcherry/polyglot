@@ -21,3 +21,5 @@
 **Has the radio configuration been approved?** The finale retains DriveLink's configured radio limits. A person must check the actual hardware and applicable event and regulatory approval before transmitting. No measured range, latency or regulatory exemption is claimed here.
 
 **What existed before the event?** The original repository contained a simulated hub, MCP server, approval page and a legacy ESP32 sketch. A separate pre-event experiment generated synthetic AC timings. Shreyas supplied DriveLink and IR bring-up code. The team disclosed prebuild authorization and AI coding-tool use in the build log. Inspect local commits and bench evidence for dates and tested scope.
+
+**Did you demonstrate Claude live on this laptop?** The local MCP stdio client reached all thirteen Polyglot tools. The installed Claude CLI reported four enabled plugins in its isolated registry, so the team could not establish a plugin-free live session here. The ten live Claude runs remain UNVERIFIED. The offline parser uses the same human approval and verified node save. Its drafts are labelled “Offline parser, no AI.”
