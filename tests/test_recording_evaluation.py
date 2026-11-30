@@ -191,6 +191,20 @@ def test_wrong_synthetic_prediction_cannot_be_hidden_by_an_unusable_heldout():
     assert E.score_synthetic(bad, None, [])["outcome"] == "error"
 
 
+def test_reused_sequence_control_reaches_the_duplicate_check():
+    from polyglot.predict import solve
+
+    case, = ((training, target) for name, training, target in E.control_cases(11)
+             if name == "reused press sequence")
+    result = solve(*case)
+    assert result["status"] == "ABSTAIN"
+    assert result["reason"] == "The same capture was used more than once."
+    training, target = case
+    incomplete = {t: [{k: v for k, v in raw.items() if k != "ev"} for raw in pair]
+                  for t, pair in training.items()}
+    assert solve(incomplete, target)["reason"] == "Captures are missing their order or timing details."
+
+
 def test_sony_digit_collection_is_separate_from_the_ac_choice(tmp_path):
     path = tmp_path / "sony"
     path.mkdir()

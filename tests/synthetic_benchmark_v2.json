@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "source": "tests/baseline/predict-experiment/raw.txt",
+  "source_sha256": "8496fcfb76bf2b35020df35c917a4ec9a95f0dfb5a36cb740ea56d314ee4feb4",
+  "oracle_sha256": "b5c4aa4b240c9abd644459ea25fb9c2d2395eaf11ab51f699684e9e68e74e6c9",
+  "generator_sha256": "1d14cd6cc0a890327848969899b9ddcf20292bee3d3c83aea11aab41040a692e",
+  "attempted_encoders": 62,
+  "encoders_with_timings": 60,
+  "taught_sets": [[18, 21, 28], [18, 19, 21, 24, 28]],
+  "score": "all untaught whole numbers strictly inside the training range",
+  "noise_percent_bias_us_seeds": [[4, 0, [1]], [4, 80, [1]], [8, 0, [1]], [8, 80, [1]], [12, 0, [1, 2, 3]]],
+  "second_press_seed_offset": 708,
+  "controls": "all inconsistent permutations of five labels with no supported affine number field, and fixed clock, toggle, ambiguous, truncated, repeated, missing-label and random cases v2",
+  "control_inputs_sha256": "211fb5e82eb2d4b7fd9fbda4b3a0abbe3fa6682ba0a43930f3cc69991eae4777",
+  "control_seed": 11
+}

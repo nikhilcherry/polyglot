@@ -135,7 +135,7 @@ def control_cases(seed):
     yield "missing labels", {18: clean[18], 28: clean[28]}, 25
     yield "truncated frame", {**clean, 18: [*clean[18][:1], encode_bits("1010")]}, 25
     yield "reused press sequence", {
-        t: [dict(raw, seq=1, boot="a" * 32, experiment="b" * 32, capture_loss=False,
+        t: [dict(raw, ev="raw", seq=1, boot="a" * 32, experiment="b" * 32, capture_loss=False,
                  start_ms=1000, end_ms=1100) for raw in clean[t]] for t in labels}, 25
     yield "toggle within pair", {t: [encode_bits(format(t, "08b") + bit + "0110011")
                                      for bit in "01"] for t in labels}, 25
@@ -203,7 +203,7 @@ def compare_original(corpus, oracle, condition):
 
 
 def synthetic(pool):
-    manifest = json.loads((ROOT / "tests/synthetic_benchmark_v1.json").read_text())
+    manifest = json.loads((ROOT / "tests/synthetic_benchmark_v2.json").read_text())
     source = ROOT / manifest["source"]
     original = source.with_name("solve.py")
     generator = source.with_name("gen3.cpp")
@@ -230,6 +230,9 @@ def synthetic(pool):
         corpus.setdefault(name, {})
     with_timings = sum(bool(records) for records in corpus.values())
     controls = list(control_cases(manifest["control_seed"]))
+    control_inputs = [(name, sorted(training.items()), target) for name, training, target in controls]
+    if digest(control_inputs) != manifest["control_inputs_sha256"]:
+        raise ValueError("frozen negative control inputs changed")
     specs = [(taught, noise, bias, seed) for taught in manifest["taught_sets"]
              for noise, bias, seeds in manifest["noise_percent_bias_us_seeds"] for seed in seeds]
     report = {"source": "SIMULATED", "solver_version": SOLVER_VERSION, "manifest": manifest,
