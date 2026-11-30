@@ -309,6 +309,8 @@ async def run_stage(tmp_path, monkeypatch):
             assert pg.snapshot()["activity"][-1]["rule"] == 2
             await page.click(".utility summary")
             await page.has("#activity","rule 2")
+            maintenance = await page.js("document.querySelector('.utility').innerText")
+            assert "After a cold reboot" in maintenance and "seven seconds" in maintenance
             hub.faults.arm("result_drop")
             await page.click("[data-command=off]")
             await hub.settle()
