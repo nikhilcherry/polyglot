@@ -28,3 +28,14 @@ For the initial receive-only test, use the finale image with its default zero in
 After that approval, the human operator chooses a new nonzero 32-bit installation epoch and compiles it into both boards' local settings. The pair must use the same epoch and the enrolled identities in `include/config/node_roles.h`. On each board with a blank Polyglot partition, wait for the pairing prompt, hold the board's PRG button for three seconds, release it, then click within five seconds. A successful verified provision reboots the node. Wait at least seven seconds after both reboots before the first action. A corrupt partition or mismatched identity requires human investigation. Record the pairing date and the completed boot checks here without credentials: __________________.
 
 With USB attached, verify complete JSON lines at 115200 baud and capture the host's disconnect/reconnect status during an experiment. A physical serial bridge can drain the board's UART after the laptop stops listening. The laptop must invalidate the interrupted session. During the unplugged demo, first stop the experiment, verify its final fence and wait for the approved rule readback. Power A independently, detach the data connection, then perform two distinct presses separated by silence. Record whether both actions were observed: __________________.
+
+### Opening the page for a physical bench run
+
+After verifying the board, firmware and radio condition for the relevant row, a human can connect Node A over USB. From the checkout root, enter its port explicitly. This starts a separate local server for the bench and keeps its history in `data/bench`.
+
+```bash
+read -r -p "Node A serial port: " node_a_port
+test -n "$node_a_port" && .venv-finale/bin/python -m polyglot.daemon --host 127.0.0.1 --port 8772 --data "$PWD/data/bench" --serial "$node_a_port"
+```
+
+Open [the local bench page](http://127.0.0.1:8772) on the same laptop. Verify the source label and connected status before collecting evidence. The serial reader uses a dedicated thread. Its automated checks ran on Linux with a serial test double. An actual USB connection and a Windows run both need human verification.
