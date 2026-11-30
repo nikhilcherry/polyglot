@@ -367,3 +367,35 @@ def test_trimmed_number_fields_keep_the_same_values(remote):
     for field, _ in search.models:
         for t, row in zip(search.temperatures, search.rows):
             assert field.compute(t) == row[field.start:field.start + field.width]
+
+
+def tail_nibble(t):
+    # A 28-bit part: its last check nibble isn't inside an aligned byte.
+    data = [0x2, 0x3, 0x0, 0x0, t - 15, 0x0]
+    return ["".join(bits(x, 4, True) for x in (*data, sum(data) & 0xF))]
+
+
+def test_check_nibble_at_the_end_of_a_part_can_change_a_constant_bit():
+    # The check is 8, 11 and 2 in training. It wraps, so it isn't a number field,
+    # and its second bit stays 0. At 22 the check is 12, which changes that bit.
+    assert [tail_nibble(t)[0][24:] for t in TAUGHT] == ["1000", "1011", "0010"]
+    assert tail_nibble(22)[0][24:] == "1100"
+    result = predict.solve(teach(tail_nibble), 22)
+    assert result["status"] == "PREDICTED", result
+    assert result["parts"] == tail_nibble(22)
+
+
+def test_dependency_results_do_not_depend_on_the_cache():
+    # Compare the cached participation result with a direct calculation.
+    for remote in (complemented, summed, xored, repeated_part):
+        search = _cells_search({t: remote(t) for t in TAUGHT})
+        for field, kept in search.models:
+            usable = [c for c in search._components([f for f, _ in search.models])
+                      if not c.cover & field.cover]
+            expected = set()
+            for c in usable:
+                before = search._closure(field.cover, usable, c.cover)
+                after = search._closure(before | c.cover, usable)
+                if not c.needs & ~before and not search.varying & ~after:
+                    expected.add(repr(c.descriptor()))
+            assert {repr(c.descriptor()) for c in kept} == expected

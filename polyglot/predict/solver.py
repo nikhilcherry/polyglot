@@ -293,12 +293,14 @@ class _Search:
         return _Field(start, width, msb, k, c)
 
     def _components(self, fields):
-        # Units that could change at some temperature: varying bits, the rest of
-        # any byte that varied, and every candidate number field.
+        # Bits that could change at some temperature: varying bits, the rest of
+        # any block that varied, and every candidate number field. Use both block
+        # widths because a part can end in a nibble outside any aligned byte.
         active = self.varying
-        for start in self._aligned(8):
-            if _mask(start, 8) & self.varying:
-                active |= _mask(start, 8)
+        for width in (8, 4):
+            for start in self._aligned(width):
+                if _mask(start, width) & self.varying:
+                    active |= _mask(start, width)
         for field in fields:
             active |= field.cover
         self.active = active
@@ -408,20 +410,21 @@ class _Search:
         usable = [c for c in components if not c.cover & field.cover]
         if self.varying & ~self._closure(field.cover, usable):
             return None
-        verdicts = {}
+        # Both results depend only on which bits a block covers, so calculate
+        # them once per block. The second is only used when the inputs are known.
+        by_cover = {}
         kept = []
         for component in usable:
-            key = (component.cover, component.needs)
-            if key not in verdicts:
+            self.budget.spend()
+            cover = component.cover
+            if cover not in by_cover:
                 # Its inputs must be available without using the block itself.
                 # Then the remaining varying bits must still be explainable.
-                before = self._closure(field.cover, usable, component.cover)
-                possible = not component.needs & ~before
-                if possible:
-                    after = self._closure(before | component.cover, usable)
-                    possible = not self.varying & ~after
-                verdicts[key] = possible
-            if verdicts[key]:
+                before = self._closure(field.cover, usable, cover)
+                after = self._closure(before | cover, usable)
+                by_cover[cover] = (before, not self.varying & ~after)
+            before, complete = by_cover[cover]
+            if complete and not component.needs & ~before:
                 kept.append(component)
         return kept
 
