@@ -53,12 +53,16 @@ class Edges final : public EdgeSource {
 
 class Pipe final : public finale::UsbOutput {
  public:
-  size_t available() const override { return 31; }
+  void setCredit(int amount) { credit = amount; }
+  size_t available() const override { return credit < 0 ? 31 : std::min(31, credit); }
   size_t writeSome(const char* data, size_t n) override {
+    if (credit >= 0) credit -= static_cast<int>(n);
     std::cout.write(data, n);
     std::cout.flush();
     return n;
   }
+ private:
+  int credit = -1;
 };
 
 class Board final : public LightServices {
@@ -110,16 +114,19 @@ class Board final : public LightServices {
   uint64_t saved_ = 0;
 };
 
-class Room final : public SerialServices, public StoreExecutor {
+class Room final : public SerialServices, public StoreExecutor, public CaptureObserver {
  public:
   Room(char** args, bool fresh, const std::array<WizPeer, 3>& peers)
       : a(air, 'A', args[1], fresh, peers), b(air, 'B', args[2], fresh, peers),
         api(a.store, capture, *this, boot, true, this) {
     nonce(boot);
     a.lines = &lines;
-    capture.begin(0, true);
+    capture.begin(0, true, this);
     gate.begin(0);
     advance(8000);
+  }
+  void observeCapture(const Capture& frame) override {
+    output.observe(frame, saving ? TriggerTable{} : a.store.triggers());
   }
   bool actionBusy() const override { return a.app.busy(); }
   const char* submit(uint8_t action, uint64_t& id) override { return a.app.submit(action, 0, ms, id); }
@@ -150,11 +157,10 @@ class Room final : public SerialServices, public StoreExecutor {
       const auto us = uint64_t(ms) * 1000;
       capture.poll(us);
       api.tick(us);
-      const auto table = saving ? TriggerTable{} : a.store.triggers();
-      lines.pump(api, output, table, boot, port, ms);
+      lines.pump(api, output, boot, port, ms);
       RuleRef refs[32];
       auto count = saving ? 0 : a.store.ruleRefs(refs);
-      const auto rule = gate.poll(ms, capture.receiverIdle() && !capture.queued(), table.generation, refs, count);
+      const auto rule = gate.poll(ms, capture.receiverIdle(), saving ? 0 : a.store.generation(), refs, count);
       if (rule && !capture.experimentActive()) {
         uint64_t id;
         a.app.submit(a.store.ruleAction(rule), rule, ms, id);
@@ -172,8 +178,9 @@ class Room final : public SerialServices, public StoreExecutor {
     if (before != capture.experimentActive()) gate.block(ms);
     advance(650); // even a maximum list reply drains through the short-write sink
   }
-  void press(std::istringstream& input) {
-    advance(1000);
+  void credit(int amount) { port.setCredit(amount); }
+  void press(std::istringstream& input, bool separate) {
+    if (separate) advance(1000);
     uint64_t us = uint64_t(ms) * 1000;
     edges.change(us);
     uint32_t duration;
@@ -186,7 +193,7 @@ class Room final : public SerialServices, public StoreExecutor {
     }
     assert(input.eof() && count % 2);
     ms = uint32_t((us + 999) / 1000);
-    advance(1300);
+    advance(separate ? 1300 : 60);
   }
 
  private:
@@ -220,9 +227,13 @@ int main(int argc, char** argv) {
   std::string line;
   while (std::getline(std::cin, line)) {
     if (line.rfind("U ", 0) == 0) room.usb(line.substr(2));
-    else if (line.rfind("P ", 0) == 0) {
+    else if (line.rfind("C ", 0) == 0) room.credit(std::stoi(line.substr(2)));
+    else if (line == "T") {
+      room.advance(1300);
+      std::cerr << "settled\n";
+    } else if (line.rfind("P ", 0) == 0 || line.rfind("F ", 0) == 0) {
       std::istringstream in(line.substr(2));
-      room.press(in);
+      room.press(in, line[0] == 'P');
     } else return 2;
   }
 }

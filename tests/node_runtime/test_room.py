@@ -72,8 +72,9 @@ def wave(timings):
     return (" ".join(map(str, timings)) + "\n").encode()
 
 
+@pytest.mark.parametrize("credit", [None, 0, 7], ids=["writable", "stalled", "partial"])
 @pytest.mark.parametrize("trigger", ["call_button", "temperature"])
-def test_restart_without_laptop_confirms_three_loopback_bulbs(native_room, tmp_path, monkeypatch, trigger):
+def test_restart_without_laptop_confirms_three_loopback_bulbs(native_room, tmp_path, monkeypatch, trigger, credit):
     # Use the actual independent WiZ peers from the UDP tests with fresh sockets.
     monkeypatch.syspath_prepend(str(ROOT / "tests/wiz_native"))
     from test_wiz_udp import Bulb
@@ -140,17 +141,47 @@ def test_restart_without_laptop_confirms_three_loopback_bulbs(native_room, tmp_p
                     bulb.pump()
                 await asyncio.sleep(.0005)
         server = asyncio.create_task(answer_bulbs())
+        child = None
         try:
             child = await asyncio.create_subprocess_exec(
                 *args, "existing", *ports, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
             )
-            physical = b"".join(b"P " + wave(control) for control in [*negative, waveform])
-            out, _ = await asyncio.wait_for(child.communicate(physical), 10)
+            async def settled(inputs):
+                child.stdin.write(inputs + b"T\n")
+                await child.stdin.drain()
+                assert await asyncio.wait_for(child.stderr.readline(), 10) == b"settled\n"
+
+            # A different valid Sony button supplies a decoded diagnostic line.
+            other = SimCallButton()
+            other.CODE = {**other.CODE, "value": "0xA91"}
+            if credit is not None:
+                child.stdin.write(f"C {credit}\n".encode())
+            await settled(b"P " + wave(other.frame().timings))
+            if credit:
+                prefix = await asyncio.wait_for(child.stdout.readexactly(credit), 5)
+                assert prefix == b'{"ev":"'
+            else:
+                prefix = b""
+            await settled(b"".join(b"P " + wave(control) for control in negative))
+            # A differing continuation invalidates what would have been a matching press.
+            await settled(b"F " + wave(waveform) + b"F 500 600 700\n")
+            assert all(not b.writes for b in peers)
+            await settled(b"P " + wave(waveform))
+            assert all(len(b.writes) == 1 for b in peers), "rule must run before USB recovers"
+            suffix, _ = await asyncio.wait_for(child.communicate(b"C -1\nT\n"), 10)
+            out = prefix + suffix
             assert child.returncode == 0
         finally:
+            if child and child.returncode is None:
+                child.stdin.close()
+                await asyncio.wait_for(child.wait(), 10)
             server.cancel()
             await asyncio.gather(server, return_exceptions=True)
-        stages = [event for event in map(json.loads, out.splitlines()) if event["ev"] == "fire"]
+        events = list(map(json.loads, out.splitlines()))
+        if credit == 7:
+            assert events[0]["ev"] == "rx" and events[0]["code"] == other.CODE
+        stages = [event for event in events if event["ev"] == "fire"]
         assert [e["stage"] for e in stages] == ["heard", "sent", "delivered", "confirmed"]
         assert len({e["request_id"] for e in stages}) == 1
         assert all(e["rule"] == 1 and e["action"] == 240 for e in stages)

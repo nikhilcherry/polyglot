@@ -37,7 +37,7 @@ class Uart final : public finale::UsbOutput {
   }
 };
 
-class Node final : public LightServices, public SerialServices, public StoreExecutor {
+class Node final : public LightServices, public SerialServices, public StoreExecutor, public CaptureObserver {
  public:
   explicit Node(const hal::Identity& id)
       : role_(id.role), radio_(id.nodeId, *this), api_(store_, capture_, *this, boot_, false, this) {}
@@ -58,7 +58,7 @@ class Node final : public LightServices, public SerialServices, public StoreExec
       Serial.setDebugOutput(false);
       if (paired && !store_.reserveIds()) storageOk_.store(false);
       const bool counterReady = source_.begin();
-      capture_.begin(captureNowUs(), counterReady);
+      capture_.begin(captureNowUs(), counterReady, this);
       gate_.begin(captureNowUs() / 1000);
     }
     if (paired) {
@@ -188,6 +188,10 @@ class Node final : public LightServices, public SerialServices, public StoreExec
     blank_ = false;
   }
 
+  void observeCapture(const Capture& capture) override {
+    output_.observe(capture, storageHealthy() ? store_.triggers() : TriggerTable{});
+  }
+
   void pollReceiver() {
     const auto wasExperiment = capture_.experimentActive();
     const auto generation = storageHealthy() ? store_.generation() : 0;
@@ -216,12 +220,10 @@ class Node final : public LightServices, public SerialServices, public StoreExec
       if (experiment || wasExperiment) usb_.captureLoss();
     }
 
-    const TriggerTable table = storageHealthy() ? store_.triggers() : TriggerTable{};
-    usb_.pump(api_, output_, table, boot_, uart_, nowMs);
+    usb_.pump(api_, output_, boot_, uart_, nowMs);
     RuleRef rules[32];
     const size_t count = storageHealthy() ? store_.ruleRefs(rules) : 0;
-    const uint8_t rule = gate_.poll(nowMs, capture_.receiverIdle() && !capture_.queued(),
-                                    table.generation, rules, count);
+    const uint8_t rule = gate_.poll(nowMs, capture_.receiverIdle(), afterGeneration, rules, count);
     if (rule && !experiment && executionAllowed()) {
       uint64_t id;
       radio_.submit(store_.ruleAction(rule), rule, millis(), id);
