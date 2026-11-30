@@ -5,6 +5,7 @@
   const humanToken = document.querySelector('meta[name="polyglot-human"]').content;
   document.querySelector('meta[name="polyglot-human"]').remove();
   const stages = {teach: "Teach", predict: "Predict & lock", check: "Check", rule: "Rule"};
+  const lightActions = new Map([["amma_light_on", "Turn on Amma’s light"], ["amma_light_off", "Turn off Amma’s light"]]);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
   const words = value => String(value ?? "").replaceAll("_", " ");
   const counts = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
@@ -175,15 +176,16 @@
   function renderDrafts() {
     const drafts = state?.drafts || [];
     const html = [...drafts].reverse().map(d => {
+      const action = lightActions.get(d.action);
       const verified = d.status === "active" && d.outcome === "confirmed" && live && state.connected;
       const label = verified ? "Active on node" : d.status === "active" ? "Unverified" : words(d.status);
       const color = verified ? "ok" : ["failed","rejected","drift","unverified"].includes(label) || d.outcome === "unknown" ? "fail" : "accent";
       return '<article class="draft"><p class="draft-status ' + color + '">' + esc(label) +
         (d.outcome && (d.status !== "active" || verified) ? ' · ' + esc(words(d.outcome)) : "") + '</p><p>' + esc(d.source) +
-        '</p><p class="readback">' + esc(d.readback) + '</p>' +
+        '</p><p class="readback"><strong>' + esc(action || "Unrecognized light action") + '</strong><br>' + esc(d.readback) + '</p>' +
         (d.rows ? '<p class="note">' + d.rows.map(row => esc(row.temperature) + '°C ' + esc(row.source)).join(" · ") + '</p>' : "") +
-        (d.status === "pending" ? '<div class="controls"><button class="primary" id="approve-' + esc(d.id) + '" data-draft="' + esc(d.id) +
-          '" data-command="approve">Approve &amp; save on Node A</button><button id="reject-' + esc(d.id) + '" data-draft="' + esc(d.id) +
+        (d.status === "pending" ? '<div class="controls">' + (action ? '<button class="primary" id="approve-' + esc(d.id) + '" data-draft="' + esc(d.id) +
+          '" data-command="approve">Approve &amp; save on Node A</button>' : "") + '<button id="reject-' + esc(d.id) + '" data-draft="' + esc(d.id) +
           '" data-command="reject">Reject draft</button></div>' : "") + '</article>';
     }).join("");
     fill("drafts", (state?.experiment && !state.experiment.stopped ? '<p class="note">Stop the experiment before approving a draft.</p>' : "") +
