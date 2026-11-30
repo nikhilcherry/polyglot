@@ -491,8 +491,8 @@ class Experiments:
         self.host.save()
         return self.public()
 
-    def public(self):
-        e = self.exp
+    def public(self, recorded=None):
+        e = self.exp if recorded is None else recorded
         if not e:
             return None
         labels = {s: row["temperature"] for row in e["taught"] for s in row["seqs"]}

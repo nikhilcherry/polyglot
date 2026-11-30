@@ -176,6 +176,17 @@ def make_app(pg):
             body=path.read_bytes(), content_type="text/javascript" if path.suffix == ".js" else "text/css"
         )
 
+    async def history(req):
+        experiment_id = req.match_info.get("experiment_id")
+        if experiment_id is None:
+            return response(experiments=pg.store.history())
+        if not protocol.HEX32.fullmatch(experiment_id):
+            bad()
+        exp = pg.store.history(experiment_id)
+        if exp is None:
+            raise StateError("experiment_not_found", 404)
+        return response(experiment=pg.experiments.public(exp))
+
     async def get(req):
         s = pg.snapshot()
         path = req.path
@@ -326,6 +337,8 @@ def make_app(pg):
 
     app.cleanup_ctx.append(lifecycle)
     app.router.add_get("/", page)
+    app.router.add_get("/api/history", history)
+    app.router.add_get("/api/history/{experiment_id}", history)
     for path in ["/app.js", "/style.css", "/styles.css"]:
         app.router.add_get(path, asset)
     for path in sorted(TOOL_GET | {"/api/state"}):

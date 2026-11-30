@@ -80,5 +80,16 @@ class ServerStore:
         ):
             yield json.loads(row[0])
 
+    def history(self, experiment_id=None):
+        if experiment_id is not None:
+            row = self.db.execute("SELECT data FROM experiments WHERE id=?", (experiment_id,)).fetchone()
+            return json.loads(row[0]) if row else None
+        summary = []
+        for (data,) in self.db.execute("SELECT data FROM experiments ORDER BY rowid DESC"):
+            exp = json.loads(data)
+            summary.append({"id": exp["id"], "status": exp["status"],
+                            "attempt_count": sum(len(group) for group in exp["attempts"].values())})
+        return summary
+
     def close(self):
         self.db.close()
