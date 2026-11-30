@@ -1,6 +1,7 @@
 #include "finale_radio.h"
 
 #if defined(POLYGLOT_FINALE) && defined(ARDUINO)
+#include <Arduino.h>
 #include <esp_random.h>
 
 #include "config/link_config.h"
@@ -46,24 +47,14 @@ const char* RadioRuntime::submit(uint8_t action, uint8_t rule, uint32_t now, uin
   return lights_.submit(action, rule, now, requestId);
 }
 
-void RadioRuntime::tick(uint32_t now) {
+void RadioRuntime::tick() {
 #ifndef POLYGLOT_ONE_NODE
   if (transport_.ready()) {
-    for (unsigned i = 0; i < 4 && transport_.receive(incoming_); ++i) {
-      protocol::Packet packet;
-      const auto result = receive_.process(incoming_.data, incoming_.length, incoming_.receivedAtMs, packet);
-      if (result.outcome == link::RxOutcome::Accepted) {
-        manager_.onPacket(packet, incoming_.quality, incoming_.receivedAtMs);
-      } else if (result.outcome == link::RxOutcome::Rejected && result.seqVerdict == link::SeqVerdict::Duplicate) {
-        manager_.onDuplicate(packet, incoming_.quality, incoming_.receivedAtMs);
-      }
-    }
+    pumpRadio(transport_, receive_, manager_, lights_, millis);
+    return;
   }
 #endif
-  lights_.tick(now);
-#ifndef POLYGLOT_ONE_NODE
-  if (transport_.ready()) manager_.tick(now);
-#endif
+  lights_.tick(millis());
 }
 
 }  // namespace finale

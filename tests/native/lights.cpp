@@ -1,3 +1,4 @@
+#include "app/finale_radio.h"
 #include "common/sim_medium.h"
 #include "display/oled_ui_finale.h"
 #include "link/receive_pipeline.h"
@@ -142,6 +143,30 @@ void checkLimits() {
 }
 
 #ifndef POLYGLOT_ONE_NODE
+void receiveClock() {
+  Pair n;
+  auto fire = make({base + 1, 1, 240, 0, 55, 7000}, true);
+  transport::RxFrame frame;
+  frame.length = protocol::encode(fire, frame.data, sizeof(frame.data));
+  assert(frame.length);
+  frame.receivedAtMs = n.now + 1;
+  n.b.radio.inbox.push_back(frame);
+  // The SPI read crosses a millisecond boundary. Use the time before or after
+  // the read depending on when the production pump samples its clock.
+  auto clock = [&]() { return n.b.radio.inbox.empty() ? frame.receivedAtMs : n.now; };
+  finale::pumpRadio(n.b.radio, n.b.pipeline, n.b.link, n.b.app, clock);
+  assert(n.b.app.last().stage == Stage::Received && n.b.app.busy());
+  ++n.now;
+  n.run(500);
+  assert(n.b.service.saves == 1 && n.b.service.actions == 1);
+
+  Pair delayed;
+  delayed.b.radio.inbox.push_back(frame);
+  finale::pumpRadio(delayed.b.radio, delayed.b.pipeline, delayed.b.link, delayed.b.app,
+                    [&]() { return frame.receivedAtMs + 150; });
+  assert(delayed.b.app.last().stage == Stage::Failed && !delayed.b.service.saves);
+}
+
 void endToEnd() {
   Pair n;
   auto first = n.submit();
@@ -366,6 +391,7 @@ int main(int argc, char** argv) {
 #ifdef POLYGLOT_ONE_NODE
   localBackup();
 #else
+  receiveClock();
   endToEnd();
   loss();
   correlation();
