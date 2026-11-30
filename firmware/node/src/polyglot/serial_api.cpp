@@ -252,8 +252,8 @@ void SerialApi::dispatch(uint64_t nowUs) {
   startReply();
   switch (op) {
     case Op::Hello: {
-      store_.verifyPublished();
       Fence f = capture_.fence(nowUs);
+      store_.verifyPublished();
       through_ = f.seq;
       add(",\"version\":1,\"node\":\"A\",\"boot\":\"%s\",\"seq\":%u,\"simulated\":%s,"
           "\"build\":\"%s\",\"capture_idle_us\":%u,\"capture_capable\":%s",
@@ -263,8 +263,9 @@ void SerialApi::dispatch(uint64_t nowUs) {
       break;
     }
     case Op::List: {
-      store_.verifyPublished();
+      // Take the receiver snapshot at the request time, before flash readback.
       writeFence(capture_.fence(nowUs));
+      store_.verifyPublished();
       writeHealth();
       if (capture_.experimentActive()) add(",\"experiment\":\"%s\"",capture_.experimentId());
       else add(",\"experiment\":null");
