@@ -37,10 +37,10 @@ class Uart final : public finale::UsbOutput {
   }
 };
 
-class Node final : public LightServices, public SerialServices {
+class Node final : public LightServices, public SerialServices, public StoreExecutor {
  public:
   explicit Node(const hal::Identity& id)
-      : role_(id.role), radio_(id.nodeId, *this), api_(store_, capture_, *this, boot_) {}
+      : role_(id.role), radio_(id.nodeId, *this), api_(store_, capture_, *this, boot_, false, this) {}
 
   void begin() {
     nonce(boot_);
@@ -60,9 +60,10 @@ class Node final : public LightServices, public SerialServices {
       const bool counterReady = source_.begin();
       capture_.begin(captureNowUs(), counterReady);
       gate_.begin(captureNowUs() / 1000);
-    } else if (paired) {
-      // The worker exclusively owns B's store once the radio is running.
-      if (xTaskCreate(saveWorker, "pg-counter", 4096, this, 1, &worker_) != pdPASS)
+    }
+    if (paired) {
+      // One worker per board. It owns the store from admission until readback.
+      if (xTaskCreate(saveWorker, "pg-store", 8192, this, 1, &worker_) != pdPASS)
         storageOk_.store(false);
     }
     if (storageHealthy() && (role_ == 'B' || ONE_NODE)) lights_.begin();
@@ -84,7 +85,7 @@ class Node final : public LightServices, public SerialServices {
   }
 
   bool storageHealthy() const override {
-    return storageOk_.load() && (role_ != 'A' || store_.healthy());
+    return storageOk_.load() && (role_ != 'A' || (save_.load() == Idle && store_.healthy()));
   }
   bool executionAllowed() const override { return storageHealthy() && radio_.ready(); }
   bool actionBusy() const override { return radio_.busy(); }
@@ -104,11 +105,25 @@ class Node final : public LightServices, public SerialServices {
   }
   bool nextId(uint64_t& id) override { return role_ == 'A' && store_.nextId(id); }
 
+  const char* start(const StoreMutation& mutation) override {
+    if (role_ != 'A' || !worker_ || !storageOk_.load()) return "store_error";
+    if (save_.load() != Idle) return "busy";
+    mutation_ = mutation;
+    startWorker();
+    return nullptr;
+  }
+  bool finished(const char*& error) override {
+    auto state = save_.load();
+    if (state == Saving || state == Idle) return false;
+    error = writeError_;
+    save_.store(Idle);
+    return true;
+  }
+
   bool startSave(uint64_t id) override {
     if (!worker_ || !storageHealthy() || save_.load() == Saving) return false;
     saveId_ = id;
-    save_.store(Saving);
-    xTaskNotifyGive(worker_);
+    startWorker();
     return true;
   }
   SavePoll pollSave(uint64_t id) override {
@@ -130,14 +145,24 @@ class Node final : public LightServices, public SerialServices {
 
  private:
   enum SaveState { Idle, Saving, Verified, Failed };
+  void startWorker() {
+    save_.store(Saving);
+    xTaskNotifyGive(worker_);
+  }
   static void saveWorker(void* arg) {
     Node& node = *static_cast<Node*>(arg);
     for (;;) {
       ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
       if (node.save_.load() != Saving) continue;
-      const bool ok = node.store_.saveHighWater(node.saveId_);
-      if (!ok) node.storageOk_.store(false);
-      node.save_.store(ok ? Verified : Failed);
+      if (node.role_ == 'B') {
+        const bool ok = node.store_.saveHighWater(node.saveId_);
+        if (!ok) node.storageOk_.store(false);
+        node.save_.store(ok ? Verified : Failed);
+      } else {
+        node.writeError_ = node.mutation_.perform(node.store_);
+        if (!node.store_.healthy()) node.storageOk_.store(false);
+        node.save_.store(node.writeError_ ? Failed : Verified);
+      }
     }
   }
 
@@ -149,6 +174,7 @@ class Node final : public LightServices, public SerialServices {
       return gesture_.state() == ArmState::Confirm || gesture_.state() == ArmState::ConfirmWaitRelease
           ? "Pair? release then click" : "Hold PRG 3s to pair";
     }
+    if (role_ == 'A' && save_.load() != Idle) return "Saving / checking flash";
     if (!storageHealthy()) return "Storage / pairing needed";
     if (role_ == 'A' && capture_.experimentActive()) return "Experiment / receive only";
     if (!radio_.ready()) return "Link unavailable";
@@ -164,9 +190,17 @@ class Node final : public LightServices, public SerialServices {
 
   void pollReceiver() {
     const auto wasExperiment = capture_.experimentActive();
-    const auto generation = store_.generation();
+    const auto generation = storageHealthy() ? store_.generation() : 0;
     capture_.poll(captureNowUs());
-    for (unsigned n = 0; n < 64 && api_.accepting() && Serial.available(); ++n) {
+    if (reserving_) {
+      const char* error = nullptr;
+      if (finished(error)) {
+        reserving_ = false;
+        if (error) storageOk_.store(false);
+        capture_.noteUnavailable();
+      }
+    }
+    for (unsigned n = 0; !reserving_ && n < 64 && api_.accepting() && Serial.available(); ++n) {
       int byte = Serial.read();
       if (byte < 0) break;
       api_.feed(static_cast<char>(byte), captureNowUs());
@@ -174,7 +208,8 @@ class Node final : public LightServices, public SerialServices {
     api_.tick(captureNowUs());
     const uint64_t nowMs = captureNowUs() / 1000;
     const bool experiment = capture_.experimentActive();
-    if (experiment != wasExperiment || generation != store_.generation()) gate_.block(nowMs);
+    const auto afterGeneration = storageHealthy() ? store_.generation() : 0;
+    if (experiment != wasExperiment || generation != afterGeneration) gate_.block(nowMs);
     if (lossCount_ != capture_.lossEvents()) {
       lossCount_ = capture_.lossEvents();
       gate_.block(nowMs);
@@ -196,7 +231,8 @@ class Node final : public LightServices, public SerialServices {
         capture_.receiverIdle() && !capture_.queued() && api_.accepting() && !api_.uploadActive()) {
       capture_.noteUnavailable();
       gate_.block(nowMs);
-      if (!store_.reserveIds()) storageOk_.store(false);
+      reserving_ = !start(StoreMutation{StoreMutation::Reserve});
+      if (!reserving_) storageOk_.store(false);
     }
   }
 
@@ -218,6 +254,9 @@ class Node final : public LightServices, public SerialServices {
   TaskHandle_t worker_ = nullptr;
   std::atomic<SaveState> save_{Idle};
   std::atomic<bool> storageOk_{false};
+  StoreMutation mutation_{StoreMutation::Clear};
+  const char* writeError_ = nullptr;
+  bool reserving_ = false;
   uint64_t saveId_ = 0;
   uint32_t rendered_ = 0, lossCount_ = 0;
   bool oled_ = false, blank_ = false;

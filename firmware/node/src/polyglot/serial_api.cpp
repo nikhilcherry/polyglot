@@ -75,6 +75,7 @@ void SerialApi::consumeReply() {
   size_ = 0; exceeded_ = false; lossAt_ = 0; through_ = UINT32_MAX;
 }
 void SerialApi::disconnect() {
+  if (writing_) abandoned_ = true;
   consumeReply();
   used_ = 0; discard_ = false; stopping_ = false;
   seenCount_ = 0; session_[0] = 0; upload_.id[0] = 0;
@@ -156,7 +157,61 @@ void SerialApi::stop(uint64_t nowUs) {
   if (result != ExperimentResult::Ok) return error(experimentError(result));
   startReply(); writeFence(f); finish();
 }
+const char* StoreMutation::perform(Store& store) const {
+  switch (kind) {
+    case Code: return store.putCode(slot, code);
+    case Matcher: return store.putMatcher(slot, bytes, length);
+    case Rule: return store.putRule(rule);
+    case Delete: return store.deleteRule(slot);
+    case Clear: return store.clearRules();
+    case Reserve: return store.reserveIds() ? nullptr : "store_error";
+  }
+  return "store_error";
+}
+
+void SerialApi::write(const StoreMutation& mutation) {
+  capture_.noteUnavailable();
+  mutation_ = mutation;
+  if (!executor_) return writeDone(mutation_.perform(store_));
+  consumeReply();
+  if (auto failure = executor_->start(mutation_)) return error(failure);
+  writing_ = true;
+}
+
+void SerialApi::writeDone(const char* failure) {
+  writing_ = false;
+  capture_.noteUnavailable();
+  if (abandoned_) {
+    abandoned_ = false;
+    return;
+  }
+  if (failure) return error(failure);
+  startReply();
+  switch (mutation_.kind) {
+    case StoreMutation::Code:
+      add(",\"slot\":%u,\"code\":", unsigned(mutation_.slot));
+      writeCode(*store_.triggers().codes[mutation_.slot - 1]);
+      break;
+    case StoreMutation::Matcher:
+      add(",\"slot\":%u,\"sha256\":\"%s\"", unsigned(mutation_.slot), store_.digest(mutation_.slot));
+      break;
+    case StoreMutation::Rule:
+      add(",\"rule\":");
+      writeRule(store_.rule(mutation_.rule[1]));
+      break;
+    case StoreMutation::Delete: add(",\"id\":%u", unsigned(mutation_.slot)); break;
+    case StoreMutation::Clear: add(",\"rules\":[]"); break;
+    case StoreMutation::Reserve: return error("bad_request");
+  }
+  finish();
+}
+
 void SerialApi::tick(uint64_t nowUs) {
+  if (writing_) {
+    const char* failure = nullptr;
+    if (executor_->finished(failure)) writeDone(failure);
+    return;
+  }
   if (uploadActive() && nowUs-upload_.lastUs >= 5000000) upload_.id[0] = 0;
   if (stopping_) stop(nowUs);
 }
@@ -252,12 +307,10 @@ void SerialApi::dispatch(uint64_t nowUs) {
     case Op::Code: {
       int slot = num("slot");
       if (slot < 1 || slot > 32) return error("bad_slot");
-      DecodedCode c;
-      if (!readCode(j,j.field("code"),c)) return error("bad_code");
-      capture_.noteUnavailable();
-      if (auto err = store_.putCode(slot,c)) return error(err);
-      add(",\"slot\":%d,\"code\":",slot); writeCode(*store_.triggers().codes[slot-1]);
-      break;
+      StoreMutation m{StoreMutation::Code};
+      m.slot = uint8_t(slot);
+      if (!readCode(j,j.field("code"),m.code)) return error("bad_code");
+      return write(m);
     }
     case Op::Begin: {
       if (uploadActive()) return error("busy");
@@ -292,39 +345,33 @@ void SerialApi::dispatch(uint64_t nowUs) {
       if (upload_.offset != upload_.length) return error("bad_length");
       char sha[65];
       if (!matcherDigest(upload_.bytes,upload_.length,sha) || strcmp(sha,upload_.sha)) return error("bad_checksum");
-      capture_.noteUnavailable();
-      if (auto err = store_.putMatcher(upload_.slot,upload_.bytes,upload_.length)) return error(err);
-      add(",\"slot\":%u,\"sha256\":\"%s\"",unsigned(upload_.slot),store_.digest(upload_.slot));
-      break;
+      StoreMutation m{StoreMutation::Matcher};
+      m.slot = upload_.slot;
+      m.bytes = upload_.bytes;
+      m.length = upload_.length;
+      return write(m);
     }
     case Op::Rule: {
       unsigned id = j.field("rule");
       if (j.type(id) != '[' || j.children(id) != 6) return error("bad_rule");
-      uint8_t r[6];
+      StoreMutation m{StoreMutation::Rule};
       for (int i=0; i<6; ++i) {
         int v = j.integer(id+i+1);
         if (v < 0 || v > 255) return error("bad_rule");
-        r[i] = uint8_t(v);
+        m.rule[i] = uint8_t(v);
       }
-      capture_.noteUnavailable();
-      if (auto err = store_.putRule(r)) return error(err);
-      add(",\"rule\":"); writeRule(store_.rule(r[1]));
-      break;
+      return write(m);
     }
     case Op::Delete: {
       int id = num("id");
       if (id < 1 || id > 32) return error("bad_rule");
-      capture_.noteUnavailable();
-      if (auto err = store_.deleteRule(id)) return error(err);
-      add(",\"id\":%d",id);
-      break;
+      StoreMutation m{StoreMutation::Delete};
+      m.slot = uint8_t(id);
+      return write(m);
     }
     case Op::Clear:
       upload_.id[0] = 0;
-      capture_.noteUnavailable();
-      if (auto err = store_.clearRules()) return error(err);
-      add(",\"rules\":[]");
-      break;
+      return write(StoreMutation{StoreMutation::Clear});
     case Op::Action: {
       int action = num("action");
       if (action != 240 && action != 241) return error("bad_request");

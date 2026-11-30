@@ -117,11 +117,11 @@ class Board final : public LightServices {
   uint64_t saved_ = 0;
 };
 
-class Room final : public SerialServices {
+class Room final : public SerialServices, public StoreExecutor {
  public:
   Room(char** args, bool fresh, const std::array<WizPeer, 3>& peers)
       : a(air, 'A', args[1], fresh, peers), b(air, 'B', args[2], fresh, peers),
-        api(a.store, capture, *this, boot, true) {
+        api(a.store, capture, *this, boot, true, this) {
     nonce(boot);
     a.lines = &lines;
     capture.begin(0, true);
@@ -135,6 +135,19 @@ class Room final : public SerialServices {
     for (unsigned i = 0; i < 32; ++i) out[i] = "0123456789abcdef"[rng() & 15];
     out[32] = 0;
   }
+  const char* start(const StoreMutation& change) override {
+    if (saving) return "busy";
+    writing = change;
+    saving = true;
+    due = ms + 90;
+    return nullptr;
+  }
+  bool finished(const char*& error) override {
+    if (!saving || ms < due) return false;
+    error = writing.perform(a.store);
+    saving = false;
+    return true;
+  }
   void advance(unsigned delay) {
     while (delay--) {
       ++ms;
@@ -144,10 +157,10 @@ class Room final : public SerialServices {
       const auto us = uint64_t(ms) * 1000;
       capture.poll(us);
       api.tick(us);
-      const auto table = a.store.triggers();
+      const auto table = saving ? TriggerTable{} : a.store.triggers();
       lines.pump(api, output, table, boot, port, ms);
       RuleRef refs[32];
-      auto count = a.store.ruleRefs(refs);
+      auto count = saving ? 0 : a.store.ruleRefs(refs);
       const auto rule = gate.poll(ms, capture.receiverIdle() && !capture.queued(), table.generation, refs, count);
       if (rule && !capture.experimentActive()) {
         uint64_t id;
@@ -184,7 +197,9 @@ class Room final : public SerialServices {
   }
 
  private:
-  uint32_t ms = 0;
+  StoreMutation writing{StoreMutation::Clear};
+  bool saving = false;
+  uint32_t ms = 0, due = 0;
   sim::Medium air;
   Board a, b;
   Edges edges;

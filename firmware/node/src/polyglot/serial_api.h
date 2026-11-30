@@ -3,6 +3,27 @@
 
 namespace polyglot {
 
+// Copied before the worker starts. A staged matcher's bytes remain owned by
+// SerialApi until it observes completion, even if the connection is lost.
+struct StoreMutation {
+  enum Kind { Code, Matcher, Rule, Delete, Clear, Reserve } kind;
+  uint8_t slot = 0;
+  DecodedCode code{};
+  uint8_t rule[6]{};
+  const uint8_t* bytes = nullptr;
+  size_t length = 0;
+  const char* perform(Store&) const;
+};
+
+class StoreExecutor {
+ public:
+  virtual ~StoreExecutor() = default;
+  virtual const char* start(const StoreMutation&) = 0; // nullptr if admitted
+  // Returns false while running. A finished operation returns a fixed error or
+  // nullptr for verified success. Only the initiating caller consumes it.
+  virtual bool finished(const char*& error) = 0;
+};
+
 class SerialServices {
  public:
   virtual ~SerialServices() = default;
@@ -15,9 +36,9 @@ class SerialServices {
 class SerialApi {
  public:
   SerialApi(Store& store, CaptureEngine& capture, SerialServices& services, const char* boot,
-            bool simulated = false)
-      : store_(store), capture_(capture), services_(services), boot_(boot), simulated_(simulated) {}
-  bool accepting() const { return !size_ && !stopping_; }
+            bool simulated = false, StoreExecutor* executor = nullptr)
+      : store_(store), capture_(capture), services_(services), boot_(boot), simulated_(simulated), executor_(executor) {}
+  bool accepting() const { return !size_ && !stopping_ && !writing_; }
   void feed(char byte, uint64_t nowUs);
   void tick(uint64_t nowUs);
   const char* reply() const { return size_ ? reply_ : nullptr; }
@@ -30,6 +51,8 @@ class SerialApi {
 
  private:
   void dispatch(uint64_t nowUs);
+  void write(const StoreMutation& mutation);
+  void writeDone(const char* failure);
   void startReply();
   void error(const char* code);
   void add(const char* fmt, ...);
@@ -46,6 +69,9 @@ class SerialApi {
   SerialServices& services_;
   const char* boot_;
   bool simulated_;
+  StoreExecutor* executor_;
+  StoreMutation mutation_{StoreMutation::Clear};
+  bool writing_ = false, abandoned_ = false;
   char line_[514]{};
   size_t used_ = 0;
   bool discard_ = false;

@@ -89,7 +89,54 @@ void checkFences(Store& store) {
   assert(!capture.experimentActive() && strstr(api.reply(),"\"capture_loss\":true"));
 }
 
+void checkDeferredWrite() {
+  struct Worker final : StoreExecutor {
+    StoreMutation change{StoreMutation::Clear};
+    bool ready = false;
+    const char* failure = nullptr;
+    const char* start(const StoreMutation& m) override { change = m; return nullptr; }
+    bool finished(const char*& error) override { error = failure; return ready; }
+  } worker;
+  Flash flash;
+  flash.noCuts();
+  Store store(flash, 2);
+  assert(store.provision(42));
+  Edges edges;
+  CaptureEngine capture(edges);
+  capture.begin(0, true);
+  TestServices services;
+  SerialApi api(store, capture, services, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", true, &worker);
+  auto command = [&](unsigned id, const std::string& fields) {
+    std::string line = "{\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"req\":" +
+        std::to_string(id) + "," + fields + "}\n";
+    for (char c : line) api.feed(c, 0);
+  };
+  constexpr char put[] = "\"op\":\"code_put\",\"slot\":1,\"code\":{\"proto\":\"SONY\",\"bits\":12,\"value\":\"0xA90\"}";
+  command(1, "\"op\":\"hello\"");
+  api.consumeReply();
+  command(2, put);
+  assert(!api.accepting() && !api.reply() && !store.triggers().codes[0]);
+  for (unsigned i = 0; i < 100; ++i) api.tick(i);
+  assert(!api.reply());
+  worker.failure = worker.change.perform(store);
+  worker.ready = true;
+  api.tick(100);
+  assert(api.reply() && strstr(api.reply(), "\"req\":2") && strstr(api.reply(), "0xA90"));
+  api.consumeReply();
+  worker.ready = false;
+  command(3, "\"op\":\"rules_clear\"");
+  api.disconnect();
+  assert(!api.accepting() && !api.reply());
+  worker.failure = worker.change.perform(store);
+  worker.ready = true;
+  api.tick(200);
+  assert(api.accepting() && !api.reply());
+  command(1, "\"op\":\"hello\"");
+  assert(strstr(api.reply(), "\"ok\":true"));
+}
+
 int main() {
+  checkDeferredWrite();
   Flash base;
   base.noCuts();
   Store store(base,2);
