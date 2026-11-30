@@ -74,3 +74,36 @@ def test_clear_masks_active_during_ordered_readback(tmp_path, monkeypatch):
             assert [signal["name"] for signal in state["signals"]] == ["call_button"]
 
     asyncio.run(go())
+
+
+def test_proposal_retries_after_persisted_uncertain_clear(tmp_path):
+    async def go():
+        proposal = {"trigger": "call_button", "action": "amma_light_off"}
+        mcp = {"X-Polyglot-Client": "mcp"}
+        async with room(tmp_path) as (pg, client, human):
+            approved = await approve(pg, client, human)
+            pending = await client.post("/api/rules/propose", json=proposal, headers=mcp)
+            pending_id = (await pending.json())["draft"]["id"]
+            pg.hub.faults.arm("disconnect_after", op="rules_clear")
+            reset = await client.post("/api/reset", json={}, headers=human)
+            assert reset.status == 503
+            response = await client.post("/api/rules/propose", json=proposal, headers=mcp)
+            assert response.status == 409
+            assert (await response.json())["error"] == "reset_pending_retry"
+            state = await (await client.get("/api/state")).json()
+            assert not state["connected"] and "reset_outcome_unknown" in state["drift"]
+            assert {d["id"] for d in state["drafts"]} == {approved["id"], pending_id}
+            assert state["rules"][0]["outcome"] == "unknown"
+
+        async with room(tmp_path) as (pg, client, _human):
+            state = await (await client.get("/api/state")).json()
+            assert state["rules"] == state["drafts"] == state["drift"] == []
+            assert [s["name"] for s in state["signals"]] == ["call_button"]
+            response = await client.post("/api/rules/propose", json=proposal, headers=mcp)
+            assert response.status == 200
+            new_id = (await response.json())["draft"]["id"]
+            await pg.connect()
+            state = await (await client.get("/api/state")).json()
+            assert [(d["id"], d["status"]) for d in state["drafts"]] == [(new_id, "pending")]
+
+    asyncio.run(go())
