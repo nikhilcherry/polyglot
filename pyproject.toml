@@ -3,10 +3,10 @@ name = "polyglot"
 version = "0.1.0"
 description = "MCP experiments and human-approved light rules for IR remotes"
 requires-python = ">=3.11"
-dependencies = ["fastmcp>=2.10", "aiohttp>=3.9", "pyserial>=3.5"]
+dependencies = ["fastmcp==4.2.6", "aiohttp==3.14.5", "pyserial==3.5"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "matplotlib>=3.8"]
+dev = ["pytest==9.2.0", "matplotlib==3.11.2"]
 
 [project.scripts]
 polyglotd = "polyglot.daemon:main"

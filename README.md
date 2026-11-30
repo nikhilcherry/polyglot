@@ -10,7 +10,7 @@ Use a local checkout of the finale-build branch. These commands assume Python 3.
 
 ```bash
 uv venv --python python3.12 .venv-finale
-uv pip install --python .venv-finale/bin/python -e '.[dev]' matplotlib
+uv pip install --python .venv-finale/bin/python -e '.[dev]'
 uv venv --python python3.12 .venv-pio
 uv pip install --python .venv-pio/bin/python platformio==6.1.19
 export PLATFORMIO_CORE_DIR="$PWD/.pio-core"
