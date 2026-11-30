@@ -1,5 +1,5 @@
 // Exercise the actual receiver-to-USB bridge without opening a serial port.
-#include "app/finale_capture.h"
+#include "app/finale_usb.h"
 
 #include <algorithm>
 #include <cassert>
@@ -43,6 +43,17 @@ class ShortWrites : public finale::UsbOutput {
   std::string bytes;
   unsigned calls = 0;
 };
+
+class FenceReply {
+ public:
+  const char* reply() const { return pending ? "{\"ev\":\"reply\",\"seq\":1}\n" : nullptr; }
+  size_t replySize() const { return std::char_traits<char>::length(reply()); }
+  uint32_t throughSeq() const { return 1; }
+  void consumeReply() { pending = false; }
+  void refreshReplyHealth() { ++refreshes; }
+  bool pending = true;
+  unsigned refreshes = 0;
+};
 }  // namespace
 
 int main() {
@@ -73,9 +84,23 @@ int main() {
   assert(first.seq == 1);
   capture();
   assert(receiver.queued() == 2);
-  for (int i = 0; i < 500; ++i) output.pump(triggers, boot, &port, now / 1000, first.seq);
+  finale::UsbLines mux;
+  FenceReply api;
+  polyglot::LightProgress event;
+  event.stage = polyglot::LightStage::Heard;
+  event.message.id = 0x123400000001ULL;
+  event.message.action = 240;
+  mux.progress(event);
+  for (int i = 0; i < 500 && api.pending; ++i)
+    mux.pump(api, output, triggers, boot, port, now / 1000);
+  assert(!api.pending && api.refreshes >= 1);
   assert(!output.busy() && !output.pendingThrough(first.seq) && receiver.queued() == 1);
+  mux.captureLoss();
+  for (int i = 0; i < 500 && receiver.queued(); ++i)
+    mux.pump(api, output, triggers, boot, port, now / 1000);
+  assert(receiver.queued() == 0);
   std::fputs(port.bytes.c_str(), stdout);
+  capture();
   // Once disconnected the independent node cannot block on a laptop's receive queue.
   output.pump(triggers, boot, nullptr, now / 1000);
   assert(receiver.queued() == 0 && receiver.captureLoss());
