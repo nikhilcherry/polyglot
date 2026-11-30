@@ -55,16 +55,16 @@ class Automation final : private drivelink::link::LightListener {
  private:
   enum class Phase { Idle, AwaitResult, AwaitAckTx, StartSave, Saving, StartLocal, Bulbs };
   struct Outcome { LightMessage fire; uint32_t savedAt = 0; };
-  bool onFire(const LightMessage& m, uint32_t now) override;
+  bool onFire(const LightMessage& m, uint32_t now, uint32_t receiptUncertaintyMs) override;
   void onResult(const LightMessage& m, uint32_t now) override;
   void onFireStarted(uint16_t h, uint16_t seq, uint32_t now) override;
   void onFireDelivered(uint16_t h, uint32_t now) override;
   void onFireDropped(uint16_t h, uint32_t now) override;
-  void onFireAckDone(uint64_t id, uint16_t seq, uint32_t now) override;
+  void onFireAckDone(uint64_t id, uint16_t seq, uint32_t now, uint32_t txStartedMs) override;
 
   void announce(LightStage stage, const LightMessage& m, const char* error = nullptr);
   void emitHeard();
-  bool warm(uint32_t now);
+  bool warm(uint32_t now, uint32_t uncertaintyMs = 0);
   void remember(LightMessage m, uint8_t status, uint32_t now);
   void finishB(uint8_t status, uint32_t now);
   void report(const LightMessage& m);

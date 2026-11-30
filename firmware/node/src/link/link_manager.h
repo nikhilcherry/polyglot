@@ -121,12 +121,15 @@ struct LinkEvent {
 class LightListener {
  public:
   virtual ~LightListener() = default;
-  virtual bool onFire(const protocol::lights::Message&, uint32_t now) = 0; // true: queue ACK
+  // Return true to queue an ACK. Hardware bounds first receipt against its
+  // last observation of a clear interrupt line.
+  virtual bool onFire(const protocol::lights::Message&, uint32_t now,
+                      uint32_t receiptUncertaintyMs) = 0;
   virtual void onResult(const protocol::lights::Message&, uint32_t now) = 0;
   virtual void onFireStarted(uint16_t handle, uint16_t seq, uint32_t now) = 0;
   virtual void onFireDelivered(uint16_t handle, uint32_t now) = 0;
   virtual void onFireDropped(uint16_t handle, uint32_t now) = 0;
-  virtual void onFireAckDone(uint64_t id, uint16_t seq, uint32_t now) = 0;
+  virtual void onFireAckDone(uint64_t id, uint16_t seq, uint32_t now, uint32_t txStartedMs) = 0;
 };
 
 class LinkManager : private MacListener {
@@ -141,7 +144,8 @@ class LinkManager : private MacListener {
   // Drives timers and the MAC. Never blocks.
   void tick(uint32_t nowMs);
   // Feed every packet the receive pipeline ACCEPTED, with its link quality.
-  void onPacket(const protocol::Packet& packet, const transport::LinkQuality& quality, uint32_t nowMs);
+  void onPacket(const protocol::Packet& packet, const transport::LinkQuality& quality, uint32_t nowMs,
+                uint32_t receiptUncertaintyMs = 0);
   // Feed every packet the receive pipeline rejected as a DUPLICATE (decoded packet).
   void onDuplicate(const protocol::Packet& packet, const transport::LinkQuality& quality, uint32_t nowMs);
   // Queues one TEXT message (truncated to MAX_PAYLOAD bytes). reliable = ACK + retries;

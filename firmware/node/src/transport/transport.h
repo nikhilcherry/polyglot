@@ -65,6 +65,9 @@ struct RxFrame {
   size_t length = 0;
   uint32_t receivedAtMs = 0;
   LinkQuality quality;
+  // If receivedAtMs is the time software read a latched frame, the first
+  // receipt could have been this much earlier. Exact-timestamp transports use 0.
+  uint32_t receiptUncertaintyMs = 0;
 };
 
 class Transport {

@@ -8,6 +8,8 @@ using namespace drivelink;
 constexpr uint32_t WAIT_MS = 7000, ACK_MS = 150, SAVE_MS = 250, BULB_MS = 2000;
 constexpr auto modulation = transport::CONFIGURED_MODULATION;
 constexpr auto fireAir = transport::loraAirtimeUs(modulation, protocol::PACKET_OVERHEAD + wire::FIRE_LEN);
+constexpr uint32_t ackAirMs = transport::loraAirtimeUs(
+    modulation, protocol::PACKET_OVERHEAD + protocol::ACK_PAYLOAD_SIZE) / 1000;
 constexpr auto resultAir = transport::loraAirtimeUs(modulation, protocol::PACKET_OVERHEAD + wire::RESULT_LEN);
 static_assert(fireAir == 71936 && resultAir == 71936);
 constexpr auto alertMs = link_config::CLASS_POLICY[static_cast<size_t>(link::TxClass::Alert)].ttlMs;
@@ -50,9 +52,13 @@ void Automation::begin(uint32_t now, uint32_t epoch, uint32_t highWater) {
   link_.listenLights(local ? nullptr : this);
 }
 
-bool Automation::warm(uint32_t now) {
-  if (now - boot_ >= WAIT_MS) warmed_ = true;
-  return warmed_;
+bool Automation::warm(uint32_t now, uint32_t uncertaintyMs) {
+  if (warmed_) return true;
+  const uint32_t age = now - boot_;
+  // Once even the oldest admissible FIRE is clear of quarantine, retain
+  // that fact across future millis() wraparounds.
+  if (age >= WAIT_MS + ACK_MS) warmed_ = true;
+  return age >= WAIT_MS + uncertaintyMs;
 }
 
 bool Automation::busy() const {
@@ -144,7 +150,7 @@ void Automation::remember(LightMessage m, uint8_t status, uint32_t now) {
   link_.sendLights(m, false, now);
 }
 
-bool Automation::onFire(const LightMessage& m, uint32_t now) {
+bool Automation::onFire(const LightMessage& m, uint32_t now, uint32_t receiptUncertaintyMs) {
   if (local || role_ != 'B' || !epoch_ || (m.id >> 32) != epoch_) return false;
   if (phase_ != Phase::Idle && m.id == current_.id) return sameFire(current_, m);
   for (const auto& cached : outcomes_) {
@@ -159,7 +165,8 @@ bool Automation::onFire(const LightMessage& m, uint32_t now) {
   uint8_t error = 0;
   if (!services_.storageHealthy()) error = wire::StorageError;
   else if (phase_ != Phase::Idle) error = wire::Busy;
-  else if (!warm(now) || !services_.bulbsReady()) error = wire::Unavailable;
+  else if (receiptUncertaintyMs >= ACK_MS || !warm(now, receiptUncertaintyMs) ||
+           !services_.bulbsReady()) error = wire::Unavailable;
   if (error) {
     remember(m, error, now);
     if (phase_ == Phase::Idle) {
@@ -171,15 +178,17 @@ bool Automation::onFire(const LightMessage& m, uint32_t now) {
   }
   current_ = m;
   phase_ = Phase::AwaitAckTx;
-  since_ = now;
+  since_ = now - receiptUncertaintyMs;
   announce(LightStage::Received, m);
   return true;
 }
 
-void Automation::onFireAckDone(uint64_t id, uint16_t seq, uint32_t now) {
+void Automation::onFireAckDone(uint64_t id, uint16_t seq, uint32_t now, uint32_t txStartedMs) {
   if (phase_ != Phase::AwaitAckTx || id != current_.id || seq != current_.seq ||
-      now - since_ >= ACK_MS) return;
-  ackDoneAt_ = now;
+      now - since_ >= ACK_MS || now - txStartedMs < ackAirMs) return;
+  // TX_DONE is required to enter StartSave. It can be polled long after the
+  // interrupt. Start the save budget at the earliest possible ACK completion.
+  ackDoneAt_ = txStartedMs + ackAirMs;
   phase_ = Phase::StartSave;
 }
 
@@ -233,10 +242,11 @@ void Automation::tick(uint32_t now) {
     else startBulbs(now);
     return;
   }
-  if (phase_ == Phase::AwaitAckTx) {
-    if (now - since_ >= ACK_MS) finishB(wire::Unavailable, now);
+  if ((phase_ == Phase::AwaitAckTx || phase_ == Phase::StartSave) && now - since_ >= ACK_MS) {
+    finishB(wire::Unavailable, now);
     return;
   }
+  if (phase_ == Phase::AwaitAckTx) return;
   if (now - ackDoneAt_ >= SAVE_MS) { finishB(wire::StorageError, now); return; }
   if (phase_ == Phase::StartSave) {
     if (!services_.startSave(current_.id)) { finishB(wire::StorageError, now); return; }

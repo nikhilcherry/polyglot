@@ -167,6 +167,55 @@ void receiveClock() {
   assert(delayed.b.app.last().stage == Stage::Failed && !delayed.b.service.saves);
 }
 
+void latchedRadioDeadlines() {
+  Pair n;
+  auto fire = make({base + 1, 1, 240, 0, 55, 7000}, true);
+  transport::RxFrame frame;
+  frame.length = protocol::encode(fire, frame.data, sizeof(frame.data));
+  assert(frame.length);
+  frame.receivedAtMs = n.now + 150;
+  frame.receiptUncertaintyMs = 150;
+  n.b.radio.inbox.push_back(frame);
+  finale::pumpRadio(n.b.radio, n.b.pipeline, n.b.link, n.b.app,
+                    [&]() { return frame.receivedAtMs; });
+  n.now = frame.receivedAtMs + 1;
+  n.run(500);
+  assert(n.b.app.last().stage == Stage::Failed && !n.b.service.saves && !n.b.service.actions);
+
+  Pair straddling;
+  straddling.b.app.tick(7000);
+  frame.receivedAtMs = 7005;
+  frame.receiptUncertaintyMs = 6; // could have arrived at 6999, during quarantine
+  straddling.b.radio.inbox.push_back(frame);
+  finale::pumpRadio(straddling.b.radio, straddling.b.pipeline, straddling.b.link, straddling.b.app,
+                    [&]() { return frame.receivedAtMs; });
+  assert(straddling.b.app.last().stage == Stage::Failed && !straddling.b.app.busy());
+
+  Pair wrapped;
+  wrapped.b.app.tick(7200);
+  frame.receivedAtMs = 5;  // after the millisecond counter wraps on a running node
+  frame.receiptUncertaintyMs = 6;
+  wrapped.b.radio.inbox.push_back(frame);
+  finale::pumpRadio(wrapped.b.radio, wrapped.b.pipeline, wrapped.b.link, wrapped.b.app,
+                    [&]() { return frame.receivedAtMs; });
+  assert(wrapped.b.app.last().stage == Stage::Received && wrapped.b.app.busy());
+
+  Pair slow;
+  slow.b.service.save = SavePoll::Pending;
+  slow.b.inject(fire, slow.now);
+  while (!slow.b.radio.framesSent && slow.now < 7100) slow.run(1);
+  assert(slow.b.radio.framesSent == 1);
+  const auto started = slow.now - 1;
+  // The virtual radio finishes the ACK on air before the MCU polls TX_DONE.
+  while (slow.now < started + 105) slow.medium.step(slow.now++);
+  slow.run(2);
+  assert(slow.b.service.saves == 1);
+  while (slow.now < started + 335) slow.run(1);
+  slow.b.service.save = SavePoll::Verified;
+  slow.run(10);
+  assert(slow.b.app.last().stage == Stage::Failed && slow.b.service.actions == 0);
+}
+
 void endToEnd() {
   Pair n;
   auto first = n.submit();
@@ -392,6 +441,7 @@ int main(int argc, char** argv) {
   localBackup();
 #else
   receiveClock();
+  latchedRadioDeadlines();
   endToEnd();
   loss();
   correlation();

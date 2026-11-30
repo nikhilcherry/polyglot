@@ -130,6 +130,7 @@ bool LoraTransport::verifyDio1() {
 Status LoraTransport::startContinuousReceive() {
   dio1Fired = false;
   rxBusySinceMs_ = 0;
+  rxCheckedAtMs_ = millis();
   const int16_t state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RX_IRQ_FLAGS, RX_DIO1_MASK);
   op_ = Op::Rx;
   if (state != RADIOLIB_ERR_NONE) {
@@ -326,8 +327,11 @@ bool LoraTransport::receive(RxFrame& out) {
   if (op_ != Op::Rx && op_ != Op::CadRx) return false;
   // DIO1 is level-triggered on the chip: if an edge was ever missed, the line stays high and
   // no new edge would come. Treat a high line as an event so the node can never go deaf.
-  if (!dio1Fired && digitalRead(board::LORA_DIO1) == HIGH) dio1Fired = true;
-  if (!dio1Fired) return false;
+  const uint32_t checkedAtMs = millis();
+  if (!dio1Fired && digitalRead(board::LORA_DIO1) == LOW) {
+    rxCheckedAtMs_ = checkedAtMs;
+    return false;
+  }
   dio1Fired = false;
 
   const bool afterCad = op_ == Op::CadRx;
@@ -355,6 +359,9 @@ bool LoraTransport::receive(RxFrame& out) {
     ok = true;
     out.length = length;
     out.receivedAtMs = millis();
+    // A latched RX_DONE may predate this SPI read, including after a stalled
+    // loop or delayed ISR. Only a confirmed clear line bounds its age.
+    out.receiptUncertaintyMs = out.receivedAtMs - rxCheckedAtMs_;
     out.quality.valid = true;
     out.quality.rssiDbm = radio.getRSSI();
     out.quality.snrDb = radio.getSNR();
@@ -367,6 +374,7 @@ bool LoraTransport::receive(RxFrame& out) {
     startContinuousReceive();
   } else {
     rxBusySinceMs_ = 0;
+    rxCheckedAtMs_ = checkedAtMs;
   }
   return ok;
 }
