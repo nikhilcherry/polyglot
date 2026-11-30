@@ -105,6 +105,17 @@
     if (a?.result === "MATCH") return "ok";
     return a?.result ? "fail" : "accent";
   }
+  function priorAttempts(checks, lock) {
+    if (checks.length < 2) return "";
+    const totals = new Map();
+    for (const attempt of checks.slice(0, -1)) {
+      const label = statusText(attempt);
+      totals.set(label, (totals.get(label) || 0) + 1);
+    }
+    const summary = [...totals].map(([label, n]) => n + " " + esc(label)).join(" · ");
+    return '<p class="prior-attempts">Earlier checks · <strong>' + summary +
+      '</strong> · <a href="#check-' + esc(lock.lock_hash) + '">Full bit-by-bit history</a></p>';
+  }
   function checkReason(attempt, large) {
     if (!attempt?.reason) return "";
     if (!large) return words(attempt.reason);
@@ -168,7 +179,7 @@
     fill("prediction-lock", lock ? '<p class="result accent">' + esc(lock.temperature) + '°C locked</p>' +
       frameRows(lock.parts, null) + lockInfo(lock) : "");
     const checks = lock ? exp.attempts[lock.lock_hash] || [] : [];
-    fill("comparison", lock ? attemptView(lock, checks.at(-1), checks.length-1, true, exp.status === "invalid") :
+    fill("comparison", lock ? priorAttempts(checks, lock) + attemptView(lock, checks.at(-1), checks.length-1, true, exp.status === "invalid") :
       '<p class="lead">Lock the judge’s chosen temperature before arming the first press.</p>');
     $("stream").textContent = exp ? ('Node A · ' + words(exp.status).toUpperCase() + ' · ' + counts(exp.heard.length, "capture") +
       (exp.reason ? ' · ' + words(exp.reason) : '')) : 'Node A · no experiment open';
@@ -228,7 +239,7 @@
       ' heard by Node A</summary><ol class="records-list">' + data + '</ol></details>' +
       locks.map((lock,i) => {
         const checks = exp.attempts[lock.lock_hash] || [];
-        return '<details data-detail="' + esc(lock.lock_hash) + '"><summary>Lock ' + (i+1) + ' · ' +
+        return '<details id="check-' + esc(lock.lock_hash) + '" data-detail="' + esc(lock.lock_hash) + '"><summary>Lock ' + (i+1) + ' · ' +
           esc(lock.temperature) + '°C · ' + counts(checks.length,"attempt") +
           (checks.length ? ' · ' + checks.map(statusText).map(esc).join(' / ') : '') + '</summary><div class="lock-record">' +
           lockInfo(lock) + (checks.length ? checks.map((a,idx) => attemptView(lock,a,idx,false,exp.status === "invalid")).join("") : frameRows(lock.parts,null)) +
@@ -400,6 +411,19 @@
     else if (b?.dataset.command || b?.dataset.sim) act(b);
   });
   $("change-mode").onclick = () => setStage(stage === "backup" ? lastStage : "backup",true);
+  $("comparison").addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link) return;
+    if ($("history").value) {
+      $("history").value = "";
+      selectHistory();
+    }
+    const details = $(link.hash.slice(1));
+    if (details) {
+      details.open = true;
+      details.querySelector("summary").focus();
+    }
+  });
   $("history").onchange = selectHistory;
   for (const id of ["judge-temp","teach-temp","remote-temp"]) $(id).oninput = enableControls;
   for (const [id, delta] of [["cooler",-1],["warmer",1]]) {

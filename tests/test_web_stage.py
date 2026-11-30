@@ -186,6 +186,12 @@ async def run_stage(tmp_path, monkeypatch):
             await page.value("#remote-temp",25)
             await check_press(page,hub,"#press-temp","match")
             await page.has("#comparison","All 48 bits match across 2 parts.")
+            assert "BAD CAPTURE" in await page.js("document.querySelector('#comparison').innerText")
+            await page.js("window.scrollTo(0, 0)")
+            assert await page.js("""(() => {
+                const row = document.querySelector('#comparison .prior-attempts').getBoundingClientRect();
+                return row.top >= 0 && row.bottom <= innerHeight;
+            })()""")
             assert await page.js("document.querySelectorAll('#comparison .bit-diff').length === 0")
             for width,height in [(1280,720),(1920,1080),(390,844)]:
                 await page.viewport(width,height)
@@ -260,6 +266,13 @@ async def run_stage(tmp_path, monkeypatch):
             await page.screenshot("mismatch-1280x720")
             await page.value("#remote-temp",21)
             await check_press(page,hub,"#press-temp","invalid: already heard")
+            assert "MISMATCH" in await page.js("document.querySelector('#comparison').innerText")
+            # The check belongs to the live experiment even with another session in the journal.
+            assert await page.js("document.querySelector('#history').value") == first
+            await page.click("#comparison a")
+            assert await page.js("document.querySelector('#history').value") == ""
+            await page.has("#records details[open]", "MISMATCH")
+            assert await page.js("document.querySelector('#records details[open] .bit-diff') !== null")
             await page.click("#stop")
             await page.has("#stream","stopped")
             await page.value("#history","","change")

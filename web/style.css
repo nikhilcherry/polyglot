@@ -422,6 +422,14 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+.prior-attempts {
+  margin-bottom: .5rem;
+}
+
+.prior-attempts a {
+  color: var(--cyan);
+}
+
 .accent {
   color: var(--sand);
 }
