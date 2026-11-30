@@ -38,6 +38,7 @@ QUARANTINE_MS = 7000
 A_NODE_ID, B_NODE_ID = 1, 2
 EPOCH = 0x01020304
 SNAPSHOT_MAX = 16 * 1024
+DB_PUBLICATIONS = 512       # mirrored 16 KiB journal of 32-byte publication records
 UPLOAD_IDLE_MS = 5000
 CAPTURE_IDLE_MS = 50
 
@@ -120,7 +121,7 @@ FAULT_KINDS: dict[str, str] = {
     # Node A
     "capture_loss": "next capture overruns the queue: seq consumed, raw event not emitted, sticky loss latched",
     "truncate_capture": "next capture is reported with overflow=true",
-    "store_full": "next snapshot commit fails with full",
+    "store_full": "next changed write sees a full general journal; rule removals have a reserve",
     "store_error": "next snapshot commit fails with store_error; the old snapshot stays published",
     "store_interrupt": "next commit writes the bank but stops before publishing (power cut); store_error",
     # radio
@@ -319,8 +320,17 @@ class NodeStorage:
         data = snap.to_bytes()
         if len(data) > SNAPSHOT_MAX:
             raise StoreError("full")
-        if self.faults.take("store_full") is not None:
-            raise StoreError("full")
+        full = self.faults.take("store_full") is not None or self.generation >= DB_PUBLICATIONS
+        if full:
+            # Even an old, exhausted image may retire existing rules. Neither
+            # a new rule nor any change to retained teaching can use this reserve.
+            only_removes_rules = (
+                snap.codes == self.snap.codes and snap.matchers == self.snap.matchers
+                and len(snap.rules) < len(self.snap.rules)
+                and all(self.snap.rules.get(key) == rule for key, rule in snap.rules.items())
+            )
+            if not only_removes_rules:
+                raise StoreError("full")
         if self.faults.take("store_error") is not None:
             raise StoreError("store_error")
         bank = 0 if first else 1 - self._bank
