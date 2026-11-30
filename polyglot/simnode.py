@@ -700,7 +700,7 @@ class SimNodeA:
     def _op_experiment_start(self, m: dict[str, Any]) -> dict[str, Any]:
         if self.experiment == m["experiment"]:
             return self._fence()  # idempotent; lets the host reconcile a lost start reply
-        if self.experiment or self.upload or self.busy:
+        if self.experiment or self.upload or self.busy or self.acquiring:
             raise NodeErr("busy")
         self._cancel_press()
         self.experiment = m["experiment"]

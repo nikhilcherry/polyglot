@@ -4,6 +4,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from unittest.mock import patch
 
 import pytest
 
@@ -173,6 +174,34 @@ async def test_truncation_latches_loss_until_the_next_experiment(h, events):
     assert any(e.get("error") == "capture_loss" for e in events)
     assert all(f["seq"] == 2 and f["capture_loss"] for f in (fence, stop))
     assert not (await h.request("experiment_start", experiment="cd" * 16))["capture_loss"]
+
+
+@scenario
+async def test_start_during_acquisition_refuses_the_partial_press(h, events):
+    started, release = asyncio.Event(), asyncio.Event()
+    sleep = h.clock.sleep_ms
+
+    async def hold_capture(ms):
+        started.set()
+        await release.wait()
+        await sleep(ms)
+
+    with patch.object(h.clock, "sleep_ms", hold_capture):
+        press = asyncio.create_task(h.press_temperature(22))
+        try:
+            await started.wait()
+            assert not (await h.request("list"))["receiver_idle"]
+            await error("busy", h.request("experiment_start", experiment=EXP))
+        finally:
+            release.set()
+            await press
+    assert (await h.request("list"))["experiment"] is None
+    start = await h.request("experiment_start", experiment=EXP)
+    assert start["receiver_idle"] and start["seq"] == 0
+    await h.press_temperature(23)
+    stop = await h.request("experiment_stop", experiment=EXP)
+    await h.wait_consumed(stop.event_cursor)
+    assert [e["seq"] for e in events if e["ev"] == "raw"] == [1]
 
 
 @scenario
