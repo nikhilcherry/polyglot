@@ -14,6 +14,12 @@ namespace {
 constexpr size_t BANK = 16384, ENTRY = 32;
 constexpr size_t DB_LOG = 2 * BANK, ALLOC_LOG = 4 * BANK;
 constexpr uint32_t DB_MAGIC = 0x50474401, ALLOC_MAGIC = 0x50474101, BANK_MAGIC = 0x50474201;
+constexpr size_t SECTOR = 4096;
+constexpr uint32_t REMOVE_MAGIC = 0x50475201;
+// Switch the exhausted snapshot to the terminal format with one NOR bit.
+// Its original checksum still authenticates the base header. Old firmware
+// cannot accept this bank and therefore cannot resurrect the original rules.
+constexpr uint32_t TERMINAL_BANK_MAGIC = BANK_MAGIC & ~1u;
 constexpr uint32_t COMMIT = 0x7fffffff;
 const char* const PROTOS[] = {"", "NEC", "SAMSUNG", "LG", "PANASONIC", "SONY"};
 
@@ -134,19 +140,23 @@ bool Store::append(bool allocation, Head& h, uint32_t epoch, uint32_t first, uin
   if (h.next >= width / ENTRY || h.generation == UINT32_MAX) return false;
   const size_t left = (allocation ? ALLOC_LOG : DB_LOG) + ENTRY * h.next++;
   const size_t right = left + width;
-  uint8_t body[24], mark[4];
+  uint8_t body[24];
   header(body, allocation ? ALLOC_MAGIC : DB_MAGIC, h.generation + 1, epoch, first, second);
-  put32(mark, COMMIT);
-  // Publish one NOR bit only after both bodies and the bank read back. Once
-  // either bit is clear, both bodies and the selected bank MUST verify.
-  if (!flash_.program(left, body, sizeof(body)) || !flash_.program(right, body, sizeof(body)) ||
-      !sameFlash(left, body, sizeof(body)) || !sameFlash(right, body, sizeof(body)) ||
-      !flash_.program(left + 24, mark, 4) || !flash_.program(right + 24, mark, 4) ||
-      !sameFlash(left + 24, mark, 4) || !sameFlash(right + 24, mark, 4)) return fail();
+  if (!writeRecord(left, right, body)) return fail();
   ++h.generation;
   h.published = h.next - 1;
   h.epoch = epoch; h.first = first; h.second = second;
   return published(allocation,h) || fail();
+}
+
+bool Store::writeRecord(size_t left, size_t right, const uint8_t body[24]) {
+  uint8_t mark[4];
+  put32(mark, COMMIT);
+  // Once either single-bit marker is published, both checked bodies must agree.
+  return flash_.program(left, body, 24) && flash_.program(right, body, 24) &&
+         sameFlash(left, body, 24) && sameFlash(right, body, 24) &&
+         flash_.program(left + 24, mark, 4) && flash_.program(right + 24, mark, 4) &&
+         sameFlash(left + 24, mark, 4) && sameFlash(right + 24, mark, 4);
 }
 
 bool Store::published(bool allocation, const Head& head) {
@@ -161,17 +171,74 @@ bool Store::published(bool allocation, const Head& head) {
   return (a == COMMIT || b == COMMIT) && (a == COMMIT || a == UINT32_MAX) &&
          (b == COMMIT || b == UINT32_MAX) && filled(left+28,4,255) && filled(right+28,4,255);
 }
-bool Store::readSnapshot() {
-  uint8_t h[24];
+bool Store::readRemovals(bool terminal, bool recover) {
+  // One deterministic record per ID, plus one for clear. A torn, unpublished
+  // body can always be reprogrammed in place, even after repeated power cuts.
+  uint8_t left[ENTRY * 4], right[sizeof(left)];
+  unsigned count = 0;
+  bool cleared = false;
+  for (size_t first = 0; first <= 32; first += 4) {
+    size_t n = std::min(size_t(4), 33 - first) * ENTRY;
+    size_t offset = REMOVAL_OFFSET + first * ENTRY;
+    if (!flash_.read(offset, left, n) || !flash_.read(offset + BANK, right, n)) return false;
+    for (size_t i = 0; i < n; i += ENTRY) {
+      const auto* a = left + i;
+      const auto* b = right + i;
+      if (filled(a, ENTRY, 255) && filled(b, ENTRY, 255)) continue;
+      if (!terminal || !filled(a + 28, 4, 255) || !filled(b + 28, 4, 255)) return false;
+      const uint32_t ma = get32(a + 24), mb = get32(b + 24);
+      size_t id = first + i / ENTRY;
+      uint8_t expected[24];
+      header(expected, REMOVE_MAGIC, db_.generation, db_.epoch, db_.first, id);
+      if (ma == UINT32_MAX && mb == UINT32_MAX) {
+        // Unpublished. A retry must be able to finish the same NOR body
+        // without erasing a sector that also protects confirmed removals.
+        for (size_t j = 0; j < sizeof(expected); ++j)
+          if ((a[j] & expected[j]) != expected[j] || (b[j] & expected[j]) != expected[j])
+            return false;
+        continue;
+      }
+      if ((ma != COMMIT && ma != UINT32_MAX) || (mb != COMMIT && mb != UINT32_MAX) ||
+          memcmp(a, expected, 24) || memcmp(b, expected, 24)) return false;
+      if (ma != mb) {
+        // A cut after one publication bit is already binding. Restore its
+        // verified twin before any readback can confirm this removal.
+        if (!recover) return false; // live host fences are read-only
+        const size_t missing = offset + i + 24 + (ma == COMMIT ? BANK : 0);
+        const auto* marker = ma == COMMIT ? a + 24 : b + 24;
+        if (!flash_.program(missing, marker, 4) || !sameFlash(missing, marker, 4)) return false;
+      }
+      ++count;
+      if (!id) cleared = true;
+      else {
+        auto* rule = payload_ + RULE_OFFSET + (id - 1) * 6;
+        if (!rule[0]) return false;
+        memset(rule, 0, 6);
+      }
+    }
+  }
+  if (cleared) memset(payload_ + RULE_OFFSET, 0, 32 * 6);
+  removals_ = count;
+  return true;
+}
+
+bool Store::readSnapshot(bool recover) {
+  uint8_t h[24], actual[24];
   header(h, BANK_MAGIC, db_.generation, db_.epoch, db_.second, db_.first);
   size_t o = ((db_.generation - 1) % 2) * BANK;
-  return db_.generation && db_.epoch == alloc_.epoch && db_.second == PAYLOAD &&
-         published(true,alloc_) && published(false,db_) &&
-         sameFlash(o, h, sizeof(h)) && flash_.read(o + sizeof(h), payload_, PAYLOAD) &&
-         crc(payload_, PAYLOAD) == db_.first && decode();
+  if (!db_.generation || db_.epoch != alloc_.epoch || db_.second != PAYLOAD ||
+      !published(true, alloc_) || !published(false, db_) || !flash_.read(o, actual, sizeof(actual)))
+    return false;
+  bool terminal = get32(actual) == TERMINAL_BANK_MAGIC;
+  bool full = db_.next == BANK / ENTRY;
+  if (terminal && full) put32(h, TERMINAL_BANK_MAGIC);
+  return !memcmp(h, actual, sizeof(h)) && flash_.read(o + sizeof(h), payload_, PAYLOAD) &&
+         crc(payload_, PAYLOAD) == db_.first && decode() && (!full || readRemovals(terminal, recover));
 }
+
 bool Store::boot() {
   issued_ = 0;
+  removals_ = 0;
   state_ = State::Corrupt;
   if (dest_ != 1 && dest_ != 2) return false;
   if (!scan(true, alloc_) || !scan(false, db_)) return false;
@@ -179,7 +246,7 @@ bool Store::boot() {
     state_ = State::Unprovisioned;
     return false;
   }
-  if (!alloc_.generation || !readSnapshot()) return false;
+  if (!alloc_.generation || !readSnapshot(true)) return false;
   issued_ = alloc_.first; // burn every previously reserved, unused ID
   state_ = State::Ok;
   return true;
@@ -208,7 +275,10 @@ const char* Store::commit() {
   uint8_t h[24];
   header(h, BANK_MAGIC, db_.generation + 1, alloc_.epoch, PAYLOAD, sum);
   size_t o = (db_.generation % 2) * BANK;
-  if (!decode() || !flash_.erase(o, BANK) || !flash_.program(o, h, sizeof(h)) ||
+  constexpr size_t eraseSize = ((sizeof(h) + PAYLOAD + SECTOR - 1) / SECTOR) * SECTOR;
+  static_assert(REMOVAL_OFFSET + 33 * ENTRY <= eraseSize && eraseSize <= BANK,
+                "terminal records must share the immutable base payload sector");
+  if (!decode() || !flash_.erase(o, eraseSize) || !flash_.program(o, h, sizeof(h)) ||
       !flash_.program(o + sizeof(h), payload_, PAYLOAD) || !sameFlash(o, h, sizeof(h)) ||
       !sameFlash(o + sizeof(h), payload_, PAYLOAD) ||
       !append(false, db_, alloc_.epoch, sum, PAYLOAD) || !readSnapshot()) {
@@ -217,6 +287,24 @@ const char* Store::commit() {
   }
   return nullptr;
 }
+const char* Store::commitRemoval(uint8_t id) {
+  if (db_.next < BANK / ENTRY) return commit();
+  const size_t bank = ((db_.generation - 1) % 2) * BANK;
+  uint8_t magic[4], body[24];
+  put32(magic, TERMINAL_BANK_MAGIC);
+  header(body, REMOVE_MAGIC, db_.generation, db_.epoch, db_.first, id);
+  size_t left = REMOVAL_OFFSET + id * ENTRY;
+  const uint32_t expectedGeneration = generation() + 1;
+  if (!flash_.program(bank, magic, sizeof(magic)) || !sameFlash(bank, magic, sizeof(magic)) ||
+      !writeRecord(left, left + BANK, body) || !readSnapshot() ||
+      generation() != expectedGeneration ||
+      (id ? rule(id) != nullptr : !filled(payload_ + RULE_OFFSET, 32 * 6, 0))) {
+    fail();
+    return "store_error";
+  }
+  return nullptr;
+}
+
 const char* Store::verify() {
   if (!healthy() || !readSnapshot()) {
     if (healthy()) fail();
