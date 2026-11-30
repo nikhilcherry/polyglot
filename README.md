@@ -27,6 +27,8 @@ scripts/run-sim.sh
 
 Open the page on this laptop. Its header should say **SIMULATED** and **Node A connected**. The Test remote is independent of the experiment controls. Changing its covered setting sends nothing until you press the send button. [Open Polyglot](http://127.0.0.1:8770)
 
+For a first run, teach **18, 21 and 28°C**, then ask Polyglot what the remote would send for **25°C**. Locking saves its answer before you press 25°C. The check puts the saved bits beside the bits from that first press so you can see exactly where they agree or differ. Once you approve the below-24 rule, a separate **22°C** press should turn on the three simulated lights. The call-button demo skips the temperature experiment entirely.
+
 1. Choose **Start experiment**. Set the teaching temperature to 18°C and click **Request one press**. Set the separate Test remote to 18°C, send one AC press, then confirm the displayed value after release. Request and confirm a second press. Repeat for 21°C and 28°C.
 2. Open **Predict & lock**. Choose an untaught temperature, click **Predict** and **Lock prediction**. The journal saves the predicted parts, timestamp and hash.
 3. Open **Check** and **Arm first-press check**. Send one press from the Test remote at the chosen temperature. Compare both rows of every part. A wrong or bad first press stays in the journal.
