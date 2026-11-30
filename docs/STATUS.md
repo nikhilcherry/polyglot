@@ -7,21 +7,21 @@ Start status PREBUILD_ALLOWED. Work continues on the local finale-build branch. 
 | Original hub, parser and approval | SIMULATED | Six baseline tests at be44fe2 |
 | Original prediction experiment | LOCAL TEST | Baseline at 22900bf. The 12% noise case produced eleven wrong answers |
 | Finale solver, framing and table generation | LOCAL TEST | Solver ae0e8d3, native matcher c37660e and benchmark 2ba4f03. Across 14 conditions the solver gave 928 correct predictions and 4,952 abstentions. All observed wrong-answer counts were zero. Sealed first run at e0769d6 gave 82 right, zero wrong and 14 abstentions |
-| Receive-only capture, press gate, USB fencing | LOCAL TEST | Native capture c37660e, line serialization b2090d6. The simulated Sony press now goes through the firmware decoder at bca5846 |
+| Receive-only capture, press gate, USB fencing | LOCAL TEST | Native capture c37660e, line serialization b2090d6. The simulated Sony press goes through the firmware decoder at bca5846. c2cfa78 handles blocked USB and 51fd043 checks exact-teaching timestamps |
 | Two persistent nodes, independent exact-call backup and fault injection | SIMULATED | Hub c4edc99, server fd60211, verified saves e3d1438 |
-| Experiment history, locks, attempt ownership, rule approval and reconciliation | SIMULATED | Twelve server integration tests at fd60211. The lead reran them after merging |
-| Persistent code/matcher tables and atomic rule updates | LOCAL TEST | e3d1438, 96 tests for storage and USB protocol |
+| Experiment history, locks, attempt ownership, rule approval and reconciliation | SIMULATED | Press/release boundaries and witnessed cancellation at abda6fa. Reset, unhealthy-node and crash reconciliation through e852d5b |
+| Persistent code/matcher tables and atomic rule updates | LOCAL TEST | Storage e3d1438, durable removal from old full images at 8b15958. All 32 active rules retired across separate reboots |
 | Correlated LoRa transactions and status screens | LOCAL TEST | d4965ee on the native virtual channel |
 | Three-bulb WiZ adapter | LOCAL TEST | 5fc021b, 29 loopback cases including delayed replies, missing bulbs and cancellation |
-| Two-node and one-node application images | COMPILED | Public configuration at the board integration checkpoint described in BUILD_LOG |
-| Four-step stage page and repeated demo flows | SIMULATED | f756fdc browser verification at three viewports, 2ba4f03 ten clean HTTP runs for each demo |
+| Two-node and one-node application images | COMPILED | Both repaired targets built from f206eeb. Two-node flash 462,625 bytes, one-node 453,625 bytes, RAM 80,656 bytes each |
+| Four-step stage page and repeated demo flows | SIMULATED | f756fdc browser verification at three viewports, d835971 ten clean HTTP runs per demo, 14e209d visible retry history |
 | Restricted MCP and stage sentences | LOCAL TEST | 3347ef7 for MCP and offline sentences. At 3f8c298 the installed Claude client exposed exactly thirteen callable tools. The active model context and outbound schemas were verified with a loopback endpoint. Ten live provider sessions remain UNVERIFIED |
 | Recording importer, frozen synthetic benchmarks and negative controls | LOCAL TEST | 2ba4f03, 14 benchmark conditions and 149 negative controls. Real recording NOT DONE. Final sealed check at e0769d6 returned 82 right and 14 abstentions |
 | Final clean-copy check and human bench | NOT BUILT | Final review and human measurements pending |
 
 Each checkpoint records its subject or its preceding input commit. Resolve the exact checkpoint commit with git log. A document never needs to contain its own commit hash.
 
-Sealed final synthetic captures were generated before any reviewer or builder started. SHA-256 is 29e9d023cfc75a1cd08e01a8f5fe9f2181133288a69c3f9bd78c1b07567dafcb. The lead retains the data outside the builders' checkouts until the final check.
+Sealed final synthetic captures were generated before any reviewer or builder started. SHA-256 is 29e9d023cfc75a1cd08e01a8f5fe9f2181133288a69c3f9bd78c1b07567dafcb. The lead kept the corpus outside the builders' checkouts until the code freeze at e0769d6. The released corpus and first-run scores are included at 6eaba12.
 
 Phase 0 completed. Contracts and vectors were introduced at 03e3479 and the CLI entry point in the following contracts update. The original DriveLink firmware and the five-library compatibility image are COMPILED. The original 152 DriveLink host tests and 89 Python tests are LOCAL TEST. Commands and sizes are in BUILD_LOG and the local workflow logs. Next are the three read-only Phase 1 reviews. No hardware tested.
 
@@ -82,3 +82,6 @@ Phase 5 round one complete at `cb49aec`. All six fix workflows delivered clean b
 The independent recheck group is `/root/recheck_nodes`, `/root/recheck_capacity` and `/root/recheck_server`, bringing the cumulative count to 43. Starting memory is 9.2 GiB available with 25 GiB free disk. No new builder has access to the final sealed corpus.
 
 Phase 5 complete. Three independent reviewers reported on `f206eeb`. The native storage reviewer passed all checks on the old full image and found no new defect. Two findings from the other reviewers received a second repair round by the lead, within the six-fixer and three-rechecker limits. The delayed pre-Learn exact capture was reproduced on the compiled room and corrected at `51fd043`. The MCP reset recovery message and inventory discrepancy projection were fixed in the immediately preceding MCP repair. The three written reports, lead reproductions and results are summarized in REVIEW_RESULTS.md. Both target images built after merging all six workers. Two-node used 462,625 bytes flash and one-node used 453,625 bytes. Both used 80,656 bytes static RAM. The ten authenticated provider sessions, Windows serial run and all physical tests remain unverified. This is the code freeze for the sealed prediction check. No further prediction changes are planned.
+
+
+Phase 6 began on `6eaba12` after the first sealed scoring run reproduced its target-level report. Three final Codex workflows started together, `/root/final_fresh`, `/root/final_doctor` and `/root/final_judge`. Cumulative count 46, comprising 40 Codex workflows and the six earlier Claude sessions. Three initial builder sessions failed at a service limit. An additional reviewer supplied its full written result before its chat completion was interrupted. The specified real-recordings folder still yielded NOT DONE with no files, exit 1, and demo choice UNDECIDED. The remaining four workflow places were not assigned.
