@@ -11,7 +11,7 @@ export PLATFORMIO_SETTING_ENABLE_TELEMETRY=no
 python="$root/.venv-finale/bin/python"
 pio="$root/.venv-pio/bin/pio"
 out=$(mktemp -d -t polyglot-check-XXXXXXXX)
-checks=('environment' 'original experiment' 'Python and host integration' 'DriveLink native suites' 'finale synthetic benchmarks' 'two-node firmware' 'one-node firmware' 'radio settings and repository hygiene')
+checks=('environment' 'original experiment' 'Python and host integration' 'DriveLink native suites' 'finale synthetic benchmarks' 'two-node firmware' 'one-node firmware' 'configured two-node compile' 'radio settings and repository hygiene')
 index=0
 trap 'rc=$?; if (( rc )); then printf "FAILED: %s (exit %d)\n" "${checks[index]}" "$rc" >&2; for (( j=index+1; j<${#checks[@]}; j++ )); do printf "NOT RUN: %s\n" "${checks[j]}" >&2; done; fi; printf "Check artifacts: %s\n" "$out"' EXIT
 step() { index=$1; printf '\nChecking %s\n' "${checks[index]}"; }
@@ -54,6 +54,28 @@ flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -e polyglot -j 2 | tee 
 step 6
 flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -e polyglot_one_node -j 2 | tee "$out/one-node-build.txt"
 step 7
+# Link Wi-Fi and nonempty peer settings too. These documentation-range
+# addresses and the synthetic installation epoch are for compilation only.
+"$python" - "$out" <<'PYCONFIG'
+from pathlib import Path
+import sys
+
+work = Path(sys.argv[1])
+header = work / "compile-settings.h"
+header.write_text(
+    '#define POLYGLOT_INSTALLATION_EPOCH 1u\n'
+    '#define POLYGLOT_WIZ_SSID "compile-only"\n'
+    '#define POLYGLOT_WIZ_PASSWORD ""\n'
+    '#define POLYGLOT_WIZ_PEERS {"020000000001","192.0.2.1"},'
+    '{"020000000002","192.0.2.2"},{"020000000003","192.0.2.3"},\n'
+)
+ini = Path("firmware/node/platformio.ini").read_text()
+(work / "configured.ini").write_text(ini + "\n[env:paired_compile_only]\n"
+    "extends = env:polyglot\nbuild_flags =\n    ${env:polyglot.build_flags}\n"
+    f'    -include "{header}"\n')
+PYCONFIG
+flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -c "$out/configured.ini" -e paired_compile_only -j 2 | tee "$out/configured-build.txt"
+step 8
 echo '8d50d8ed31549ad01f5995dde922d1aa0df1bc630ca0cb142c0c80b81be6d161  firmware/node/include/config/radio_config.h' | sha256sum -c -
 "$python" "$root/scripts/check-repo.py"
 printf '\nLocal checks passed. Human hardware results are recorded separately in docs/BENCH.md.\n'
