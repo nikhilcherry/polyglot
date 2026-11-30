@@ -1,4 +1,6 @@
-# Sources
+# Source notes for the original ideathon deck
+
+These references accompanied the earlier proposal. The finale still needs a person to record radio approval for the actual boards, configuration, venue and event before transmission. A historical citation or an upstream bench note cannot supply that approval. [Finale bench sheet](BENCH.md)
 
 | Claim | Source |
 |---|---|
