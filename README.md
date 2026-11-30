@@ -66,6 +66,8 @@ No real AC recording was supplied for this build. Real testing follows the [reco
 
 A six-byte rule references a separately stored exact code or temperature matcher. The remote reports a command. It cannot measure the room temperature or verify the AC changed state. The two-node design uses unauthenticated LoRa for the link and local Wi-Fi for the bulbs. A LoRa ACK confirms delivery only. Bulb confirmation requires a fresh, matching report from every listed bulb.
 
+Node storage has 512 normal publication positions, including setup. Interrupted writes can use a position too. When it fills, new teachings and rules are refused. Existing rules can still be deleted or reset, with readback after reboot. Teaching and request identity survive reset. Older firmware disables execution on a store that has used the removal reserve. [Storage contract](docs/CONTRACTS.md)
+
 ## Credits
 
 Nikhil A V, Shreyas R, Koustav Dey and Shaun Nihal are Team ARVYO. Shreyas contributed the DriveLink and IR receiver reference code. The pre-event baseline, dependency versions, teammate contributions and AI coding-tool disclosure are recorded in the [build log](docs/BUILD_LOG.md).
