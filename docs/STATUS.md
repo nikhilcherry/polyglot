@@ -20,3 +20,5 @@ Start status PREBUILD_ALLOWED. Pre-event Phase 0 is in progress. The branch is l
 Each checkpoint records its subject or its preceding input commit. Resolve the exact checkpoint commit with git log. A document never needs to contain its own commit hash.
 
 Sealed final synthetic captures were generated before any reviewer or builder started. SHA-256 is 29e9d023cfc75a1cd08e01a8f5fe9f2181133288a69c3f9bd78c1b07567dafcb. The lead retains the data outside the builders' checkouts until the final check.
+
+Phase 0 completed. Contracts and vectors were introduced at 03e3479 and the CLI entry point in the following contracts update. The original DriveLink firmware and the five-library compatibility image are COMPILED. The original 152 DriveLink host tests and 89 Python tests are LOCAL TEST. Commands and sizes are in BUILD_LOG and the local workflow logs. Next are the three read-only Phase 1 reviews. No hardware tested.
