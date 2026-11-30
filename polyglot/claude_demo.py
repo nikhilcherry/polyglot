@@ -309,7 +309,7 @@ async def run(directory, sentence, schemas):
         sys.exit(f"Claude inventory UNVERIFIED. CLI reports {enabled} enabled plugin(s). Stage launch BLOCKED.")
 
     tools = await local_inventory([binary, *args], directory, offline, schemas)
-    print("Pre-prompt model context verified. Zero active agents or memory files.")
+    print("Credential-free loopback inventory. Pre-prompt model context verified. Zero active agents or memory files.")
     print("Runtime and outbound request each offered 13 tools. Zero runtime plugins, skills or slash commands.",
           *tools, sep="\n")
     print("All 13 outbound input schemas matched local stdio. No inference.", flush=True)
@@ -318,8 +318,8 @@ async def run(directory, sentence, schemas):
     if "ANTHROPIC_API_KEY" not in list(os.environ):
         sys.exit("Human launch needs ANTHROPIC_API_KEY. Stage sentence withheld. Offline parser available.")
 
-    # Only an eligible human launch may inherit provider auth. Require a second
-    # clean initialization and complete tool inventory inside that very session.
+    # Verify this process's connected server and effective tool context before
+    # sending the sentence. Claude emits its full system init after first input.
     live_dir = tempfile.mkdtemp(prefix="session-", dir=directory)
     live_env = {**env, "HOME": live_dir, "TMPDIR": live_dir, "CLAUDE_CONFIG_DIR": live_dir}
     cleared = [arg for key in os.environ if key != "ANTHROPIC_API_KEY" for arg in ("-u", key)]

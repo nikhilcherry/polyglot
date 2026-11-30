@@ -8,6 +8,8 @@ Nikhil owns the laptop and MCP session. Koustav operates the remote and checks i
 
 Power A from a power bank so unplugging USB leaves the saved rule running. Keep B and the bulbs on the local 2.4 GHz network selected for this build. Use the exact tested Wi-Fi mode, allowlist and build. Verify each bulb reports off and is visible from the back. Check projector mirroring at 60 Hz, suppress notifications and charge everything. Set up the independent call-button backup. Keep the reset and lights-off controls distinct.
 
+After either node reboots, allow at least seven seconds from the later reboot before pressing the remote. A press during startup can be rejected. Wait for readiness, then make a fresh press.
+
 Record the prep time _____ and performance time _____. The two-minute slot is a target pending a human timed run. If teaching takes longer, start the experiment before the presentation and say “We taught these three temperatures before you arrived. This is the same uninterrupted experiment.” Leave its full capture history visible.
 
 ## Prediction ending

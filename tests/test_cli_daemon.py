@@ -25,6 +25,7 @@ def test_installed_launcher_checks_real_polyglot_without_a_model(tmp_path):
             stdout, stderr = await asyncio.wait_for(process.communicate(), 45)
             output = stdout + stderr
             assert b"Polyglot stdio and local daemon verified (SIMULATED)" in output
+            assert b"Credential-free loopback inventory" in output
             assert process.returncode == 0, output.decode()
             assert b"Runtime and outbound request each offered 13 tools" in output
             listed = [line.decode() for line in output.splitlines() if line.startswith(b"mcp__")]

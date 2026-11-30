@@ -1,4 +1,10 @@
-# Safety model ("reliable and controlled")
+# Safety in the finale
+
+The finale receives IR and acts on the two named light commands, `amma_light_on` and `amma_light_off`. The MCP client may request either immediate action. A person must approve a persistent rule on the page, and Node A must confirm its saved trigger and rule. An unplugged node can then act on its own. The radio and bulb messages are unauthenticated. Use only harmless lights with the participants' agreement. A local program with broad HTTP access could read the page token. [Current contracts](CONTRACTS.md) · [Physical checks](BENCH.md)
+
+## Original ideathon proposal, November 2026
+
+The following notes describe the earlier RF, IR replay and servo design.
 
 1. **Taught codes only.** `send_signal` transmits only codes captured in this home. The AI cannot invent or brute-force a code, and there is no built-in code database for RF.
 2. **Rolling-code refusal.** `learn_signal` captures the same button twice. If the payload changes between presses, it is a rolling code (car keys, gates, most garage remotes), and Polyglot marks it **REFUSED**. Only fixed-code devices (e.g. EV1527/PT2262 doorbells, IR remotes) are supported.
