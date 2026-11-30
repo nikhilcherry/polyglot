@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 import aiohttp
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from . import protocol
 from .safety import trigger_name
@@ -201,6 +201,19 @@ class Activity(BaseModel):
         return value if value in protocol.ERRORS or value is None else "unavailable"
 
 
+def public_drift(reason: str) -> str:
+    if reason in {"node_storage_unavailable", "node_execution_disabled", "reset_outcome_unknown"}:
+        return reason
+    # These are identifiers generated from bounded node slots and rule IDs.
+    if re.fullmatch(r"(?:unexpected_(?:codes|matchers)_slot_|unknown_node_rule_)[0-9]{1,2}"
+                    r"|(?:codes|matchers)_slot_[0-9]{1,2}_changed|rule_[0-9]{1,2}_different_or_missing", reason):
+        return reason
+    return "unrecognized_inventory_difference"
+
+
+DriftReason = Annotated[str, AfterValidator(public_drift)]
+
+
 # Each route projects its own success envelope. Unknown nested fields, including
 # codes, raw timings, solver profiles and page-only data, are never serialized.
 ROUTES = {
@@ -213,7 +226,7 @@ ROUTES = {
     "prediction_lock": ("POST", "/api/prediction/lock", {"lock": Lock}),
     "prediction_status": ("GET", "/api/prediction", {"prediction": Prediction | None}),
     "propose_rule": ("POST", "/api/rules/propose", {"draft": Rule}),
-    "rule_status": ("GET", "/api/rules", {"rules": list[Rule], "drafts": list[Rule]}),
+    "rule_status": ("GET", "/api/rules", {"rules": list[Rule], "drafts": list[Rule], "drift": list[DriftReason]}),
     "delete_rule": ("POST", "/api/rules/delete", {"rule": Rule}),
     "recent_activity": ("GET", "/api/activity", {"activity": list[Activity]}),
     "send_signal": ("POST", "/api/send", {"request_id": ActionId}),
@@ -225,7 +238,7 @@ API_ERRORS = set(protocol.ERRORS) | set("""
     check_pending clean_prediction_check_required draft_not_found draft_state draft_state_or_digest
     experiment_busy experiment_state forbidden lock_changed lock_digest_mismatch lock_fence_changed
     lock_required name_unavailable_or_experiment_running node_busy_or_unavailable node_storage_unavailable
-    presses_disagree_or_ambiguous readback_conflict release_remote rule_not_verified start_fence
+    presses_disagree_or_ambiguous readback_conflict release_remote reset_pending_retry rule_not_verified start_fence
     stop_experiment_first stop_fence temperature_complete training_frozen trigger_changed uncovered_range
     unclassifiable_prefix unknown_signal unsupported_code different_codes
 """.split())
@@ -234,6 +247,7 @@ ERROR_HELP = {
     "bad_code": "Teach a supported fixed IR button.",
     "unsupported_code": "Teach a supported fixed IR button.",
     "different_codes": "Release and press the same button twice.",
+    "reset_pending_retry": "Wait for Node A to reconnect and confirm the reset, then retry the proposal.",
     "release_remote": "Release the remote and wait for settled silence.",
     "unknown_signal": "Teach the exact button first.",
     "unknown_result": "The outcome is unknown. Check status before taking another action.",

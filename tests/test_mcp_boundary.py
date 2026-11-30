@@ -40,7 +40,7 @@ TEST_CASES = [
     ("prediction_status", "GET", "/api/prediction", {}, {"prediction": EXP}),
     ("propose_rule", "POST", "/api/rules/propose", {"trigger": "call_button", "action": "amma_light_on"},
      {"draft": RULE}),
-    ("rule_status", "GET", "/api/rules", {"id": DRAFT}, {"drafts": [RULE], "rules": []}),
+    ("rule_status", "GET", "/api/rules", {"id": DRAFT}, {"drafts": [RULE], "rules": [], "drift": ["reset_outcome_unknown", "matchers_slot_33_changed", SENSITIVE]}),
     ("delete_rule", "POST", "/api/rules/delete", {"id": 1}, {"rule": {**RULE, "status": "deleted"}}),
     ("recent_activity", "GET", "/api/activity", {}, {"activity": [
         {"utc": "2026-11-01T12:00:00+00:00", "kind": "rx", "source": "SIMULATED", "code": SENSITIVE}]}),
@@ -86,6 +86,8 @@ def test_full_stdio_inventory_and_route_mapping():
                 assert not result.is_error and result.data["source"] == "SIMULATED"
                 assert set(result.data) == set(ENVELOPE) | set(envelope)
                 assert SENSITIVE not in str(result)
+                if name == "rule_status":
+                    assert result.data["drift"] == ["reset_outcome_unknown", "matchers_slot_33_changed", "unrecognized_inventory_difference"]
             for bounds in ({"below": 24}, {"min": 18, "max": 23}):
                 expected.clear()
                 expected.update(draft={**{k: v for k, v in RULE.items() if k != "trigger"},
@@ -393,4 +395,16 @@ else:
         code, output = await run(url, "--check")
         assert code and "Polyglot unavailable" in output
 
+    asyncio.run(go())
+
+
+def test_pending_reset_mcp_error_explains_when_to_retry(monkeypatch):
+    async def go():
+        async def handler(req):
+            return web.json_response({**ENVELOPE, "ok": False, "error": "reset_pending_retry"}, status=409)
+
+        async with local_http(handler) as url:
+            monkeypatch.setenv("POLYGLOT_URL", url)
+            with pytest.raises(api.ToolError, match="reset_pending_retry.*reconnect"):
+                await api.propose_rule(action="amma_light_on", trigger="call_button")
     asyncio.run(go())
