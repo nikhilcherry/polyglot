@@ -8,6 +8,18 @@ Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips W
 
 The third check matched all 48 bits. The earlier mismatch and already-heard signal remain on screen and disqualify this experiment from creating a temperature rule. The call-button ending is still available.
 
+## Documentation
+
+| Start here | For |
+|---|---|
+| [Getting started](docs/GETTING_STARTED.md) | Installation, simulator demos, MCP setup and troubleshooting |
+| [Architecture](docs/ARCHITECTURE.md) | How Polyglot works, what it stores and its security limits |
+| [API reference](docs/API.md) | MCP tools, HTTP routes, states and errors |
+| [Firmware guide](docs/FIRMWARE.md) | Wiring, settings, builds, flashing and pairing |
+| [Development guide](docs/DEVELOPMENT.md) | Code layout, tests and how to make changes |
+
+The [documentation index](docs/README.md) lists the contracts, evidence, demo guides and historical documents.
+
 ## Development setup on Linux
 
 Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). The browser test needs Chrome or Chromium on PATH. Set POLYGLOT_CHROME to its executable path if needed. The full verification suite also checks the `claude` executable on PATH, pinned to Claude Code 2.1.332. The simulator and offline parser run without Claude or provider credentials. Run the commands in the repository root. The first dependency installation and firmware build require internet access.
@@ -72,4 +84,4 @@ Node storage has 512 normal publication positions, including setup. Interrupted 
 
 Nikhil A V, Shreyas R, Koustav Dey and Shaun Nihal are Team ARVYO. Shreyas contributed the DriveLink and IR receiver reference code. The pre-event baseline, dependency versions, teammate contributions and AI coding-tool disclosure are recorded in the [build log](docs/BUILD_LOG.md).
 
-The original ideathon deck, architecture document and hack-day plan describe the earlier doorbell, voice and servo proposal. The finale uses receive-only IR, two Heltec nodes and explicit WiZ light commands. For the current pitch, use the [stage runbook](docs/DEMO_RUNBOOK.md) and [judge answers](docs/JUDGE_QA.md).
+The original ideathon deck, [ideathon architecture](docs/archive/IDEATHON_ARCHITECTURE.md) and hack-day plan describe the earlier doorbell, voice and servo proposal. The finale uses receive-only IR, two Heltec nodes and explicit WiZ light commands. For the current pitch, use the [stage runbook](docs/DEMO_RUNBOOK.md) and [judge answers](docs/JUDGE_QA.md).
