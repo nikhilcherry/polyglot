@@ -4,6 +4,12 @@
 #include <algorithm>
 #include <cstring>
 #include "protocol/polyglot_payload.h"
+#if defined(POLYGLOT_IR_BRIDGE) && defined(ARDUINO)
+#include "app/finale_ir_bridge.h"
+#endif
+#if defined(POLYGLOT_BLE_NOTIFY) && defined(ARDUINO)
+#include "app/finale_ble_notify.h"
+#endif
 #ifdef ARDUINO
 #include <Arduino.h>
 #include <bootloader_random.h>
@@ -281,6 +287,18 @@ void CoolRepeat::tick(uint32_t now) {
 }
 
 void CoolRepeat::observe(const Packet& packet, uint32_t receivedAt) {
+#if defined(POLYGLOT_BLE_NOTIFY) && defined(ARDUINO)
+  if (packet.header.type == MessageType::Text) ble_notify::sendText(packet.payload, packet.payloadLength);
+#endif
+#if defined(POLYGLOT_IR_BRIDGE) && defined(ARDUINO)
+  // Wormhole IR bridge: "IR <PROTO> <0xHEX> <bits>" from A is replayed on this board's LED.
+  if (self_ == enrolled(REPEAT_RECEIVER) && packet.header.senderId == enrolled(REPEAT_SENDER) &&
+      packet.header.type == MessageType::Text && packet.payloadLength > 3 &&
+      !std::memcmp(packet.payload, "IR ", 3)) {
+    ir_bridge::queueRemote(reinterpret_cast<const char*>(packet.payload) + 3, packet.payloadLength - 3);
+    return;
+  }
+#endif
   if (self_ != enrolled(REPEAT_RECEIVER) || packet.header.senderId != enrolled(REPEAT_SENDER) ||
       packet.header.type != MessageType::Text || !packet.ackRequested() ||
       packet.payloadLength >= AcRepeatSettings::wireCapacity ||
@@ -346,6 +364,27 @@ uint32_t AcRadio::dutyLimitPpm() { return rc::DUTY_CYCLE_ENFORCED_PERMILLE * 100
 void AcRadio::queue(const Packet& packet, uint32_t now) { link_.queueAc(packet, now); }
 
 bool AcRadio::submit(int command) { return ready_ && exchange_.submit(command, millis()); }
+
+#ifdef POLYGLOT_IR_BRIDGE
+bool AcRadio::sendBridgeText(const char* text) {
+  const size_t length = std::strlen(text);
+  if (!ready_ || length > protocol::MAX_PAYLOAD) return false;
+  return link_.sendText(text, length, millis(), true, protocol::lights::enrolled(REPEAT_RECEIVER)) ==
+         link::SubmitResult::Queued;
+}
+#endif
+#if defined(POLYGLOT_BLE_NOTIFY)
+bool AcRadio::linkStatus(int& rssi, int& snr, bool& up) {
+  using protocol::lights::enrolled;
+  const uint32_t peer = link_.nodeId() == enrolled('A') ? enrolled('B') : enrolled('A');
+  const auto* info = peers_.find(peer);
+  if (!info || !info->lastHeardMs) return false;
+  rssi = static_cast<int>(info->inbound.rssiLastDbm);
+  snr = static_cast<int>(info->inbound.snrLastDb);
+  up = peers_.isConnected(*info, millis());
+  return true;
+}
+#endif
 
 void AcRadio::tick() {
   if (!ready_) return;

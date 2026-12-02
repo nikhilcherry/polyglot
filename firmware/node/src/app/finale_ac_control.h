@@ -38,6 +38,9 @@ class AcControl final : private AcRadioServices {
   void publish(const char* text);
 #ifdef POLYGLOT_AC_WIRED
   void pollUsb();
+#ifdef POLYGLOT_IR_BRIDGE
+  bool bridgeCommand(const char* line);
+#endif
   // Standalone mode on the LoRa sender, by board. The host maps boards to left/right. -1 silent, 0 off, 17..30 cool. Saved, and resumed at power-up.
   bool setAuto(int nodeA, int nodeB);
   void applyAuto(int nodeA, int nodeB);

@@ -10,6 +10,9 @@
 #include "app/finale_ir_probe.h"
 #include "app/finale_ac_control.h"
 #include "app/finale_radio.h"
+#ifdef POLYGLOT_IR_BRIDGE
+#include "app/finale_ir_bridge.h"
+#endif
 #include "app/finale_usb.h"
 #include "display/oled_ui.h"
 #include "display/oled_ui_finale.h"
@@ -252,6 +255,9 @@ class Node final : public LightServices, public SerialServices, public StoreExec
 
   void observeCapture(const Capture& capture) override {
     monitor_.observe(capture);
+#ifdef POLYGLOT_IR_BRIDGE
+    if (role_ == 'A') finale::ir_bridge::observe(capture);
+#endif
     output_.observe(capture, storageHealthy() ? store_.triggers() : TriggerTable{});
   }
 

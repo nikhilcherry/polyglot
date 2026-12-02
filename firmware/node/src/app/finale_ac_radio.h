@@ -137,6 +137,14 @@ class AcRadio final : private AcPacketSink {
   CoolRepeat& textRepeat() { return repeat_; }
   const CoolRepeat& textRepeat() const { return repeat_; }
   const char* status() const { return ready_ ? exchange_.status() : "NOT READY"; }
+#ifdef POLYGLOT_IR_BRIDGE
+  // Reliable TEXT from A to B (Wormhole IR bridge), at most MAX_PAYLOAD bytes.
+  bool sendBridgeText(const char* text);
+#endif
+#ifdef POLYGLOT_BLE_NOTIFY
+  // Last packet from the other board. False until it has been heard.
+  bool linkStatus(int& rssi, int& snr, bool& up);
+#endif
   int setpoint() const { return exchange_.setpoint(); }
 
  private:

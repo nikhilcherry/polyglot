@@ -81,7 +81,7 @@ void begin() {
 
 #ifdef POLYGLOT_A_IR_PIN
 void beginNodeA() {
-  static_assert(POLYGLOT_A_IR_PIN == 5, "Node A emitter is wired to GPIO5");
+  static_assert(POLYGLOT_A_IR_PIN == 5 || POLYGLOT_A_IR_PIN == 19, "Node A emitter is wired to GPIO5 (GPIO19 on the rewired board)");
   digitalWrite(POLYGLOT_A_IR_PIN, LOW);
   pinMode(POLYGLOT_A_IR_PIN, OUTPUT);
   beginEmitter(POLYGLOT_A_IR_PIN);

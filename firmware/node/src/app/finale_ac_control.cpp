@@ -3,6 +3,14 @@
 #ifdef POLYGLOT_AC_WIRED
 #include "app/finale_ir_probe.h"
 #include "hardware/board_config.h"
+#ifdef POLYGLOT_IR_BRIDGE
+#include "app/finale_ir_bridge.h"
+#include "protocol/codec.h"
+#endif
+#ifdef POLYGLOT_BLE_NOTIFY
+#include "app/finale_ble_notify.h"
+#include "protocol/codec.h"
+#endif
 #else
 #include "app/finale_ac_ble.h"
 #endif
@@ -42,6 +50,12 @@ AcControl* AcControl::active_ = nullptr;
 void AcControl::begin() {
   active_ = this;
   radio_.begin();
+#ifdef POLYGLOT_IR_BRIDGE
+  ir_bridge::begin();
+#endif
+#ifdef POLYGLOT_BLE_NOTIFY
+  ble_notify::begin();  // after the radio, as AcRadio::begin() requires
+#endif
 #ifdef POLYGLOT_AC_WIRED
   xTaskCreate(worker, "ac-ir", 6144, this, 1, &worker_);
   if (role_ == REPEAT_SENDER) {
@@ -201,8 +215,46 @@ void AcControl::publish(const char* text) {
 
 // USB console: one command per line, one reply line each. Both boards can be read.
 // Only the LoRa sender takes commands, so the receiver can only be controlled by radio.
+#ifdef POLYGLOT_IR_BRIDGE
+// Wormhole IR bridge commands on A's console. True if `line` was one of them.
+bool AcControl::bridgeCommand(const char* line) {
+  const char* spec = nullptr;
+  bool remote = false;
+  if (!strncmp(line, "IR SEND ", 8)) spec = line + 8;
+  else if (!strncmp(line, "@ir send ", 9)) spec = line + 9;
+  else if (!strncmp(line, "IR REMOTE ", 10)) spec = line + 10, remote = true;
+  else if (!strncmp(line, "@ir remote ", 11)) spec = line + 11, remote = true;
+  char reply[ir_bridge::SPEC_MAX + 32];
+  if (!strcmp(line, "IRRX?")) {
+    ir_bridge::formatLast(reply, sizeof(reply));
+  } else if (!spec) {
+    return false;
+  } else if (role_ != REPEAT_SENDER) {
+    snprintf(reply, sizeof(reply), "LORA ONLY");
+  } else if (!remote) {
+    if (irBusy()) snprintf(reply, sizeof(reply), "IRTX BUSY %s", spec);
+    else ir_bridge::transmit(spec, POLYGLOT_A_IR_PIN, reply, sizeof(reply));
+  } else if (const char* error = ir_bridge::check(spec)) {
+    snprintf(reply, sizeof(reply), "IRTX ERROR %s", error);
+  } else {
+    char text[drivelink::protocol::MAX_PAYLOAD + 1];
+    if (snprintf(text, sizeof(text), "IR %s", spec) >= static_cast<int>(sizeof(text)))
+      snprintf(reply, sizeof(reply), "IRTX ERROR too long for LoRa (max %u chars)",
+               (unsigned)drivelink::protocol::MAX_PAYLOAD);
+    else if (!radio_.sendBridgeText(text)) snprintf(reply, sizeof(reply), "IRTX ERROR LoRa busy");
+    else snprintf(reply, sizeof(reply), "IRTX QUEUED LORA %s", spec);
+  }
+  Serial.println(reply);
+  return true;
+}
+#endif
+
 void AcControl::pollUsb() {
+#ifdef POLYGLOT_IR_BRIDGE
+  static char line[ir_bridge::SPEC_MAX + 16];
+#else
   static char line[40];
+#endif
   static size_t used = 0;
   static bool overflow = false;
   if (Serial.availableForWrite() < static_cast<int>(2 * MAX_REPLY)) return;
@@ -222,6 +274,16 @@ void AcControl::pollUsb() {
     overflow = false;
     if (tooLong) { Serial.println("ERR too long"); return; }
     if (empty) continue;
+#ifdef POLYGLOT_IR_BRIDGE
+    if (bridgeCommand(line)) return;
+#endif
+#ifdef POLYGLOT_BLE_NOTIFY
+    if (!strncmp(line, "SAY ", 4) && role_ == REPEAT_SENDER) {
+      Serial.println(strlen(line + 4) > drivelink::protocol::MAX_PAYLOAD ? "SAY TOO LONG"
+                     : radio_.sendBridgeText(line + 4) ? "SAY QUEUED" : "SAY LORA BUSY");
+      return;
+    }
+#endif
     char reply[MAX_REPLY];
     const bool sender = role_ == REPEAT_SENDER;
     const int pin = role_ == 'A' ? POLYGLOT_A_IR_PIN : POLYGLOT_B_IR_PIN;
@@ -355,6 +417,21 @@ void AcControl::tick() {
     formatReply(reply, sizeof(reply), state, point);
     publish(reply);
   }
+#ifdef POLYGLOT_IR_BRIDGE
+  if (role_ == REPEAT_RECEIVER && !irBusy()) ir_bridge::poll(POLYGLOT_B_IR_PIN);
+#endif
+#ifdef POLYGLOT_BLE_NOTIFY
+  static uint32_t lastLink = 0;
+  if (millis() - lastLink >= 1000) {
+    lastLink = millis();
+    int rssi = 0, snr = 0;
+    bool up = false;
+    char status[32];
+    if (radio_.linkStatus(rssi, snr, up)) snprintf(status, sizeof(status), "LINK %d %d %d", rssi, snr, up ? 1 : 0);
+    else snprintf(status, sizeof(status), "LINK none");
+    ble_notify::sendStatus(status);
+  }
+#endif
 #ifdef POLYGLOT_AC_WIRED
   pollUsb();
   if (role_ == REPEAT_SENDER) {

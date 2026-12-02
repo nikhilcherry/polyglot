@@ -2,6 +2,8 @@
 #pragma once
 #include <stdio.h>
 #include "polyglot/messages.h"
+#define PG_STR2(x) #x
+#define PG_STR(x) PG_STR2(x)
 
 namespace drivelink::display {
 struct FinaleView {
@@ -34,8 +36,8 @@ inline FinaleLines finaleLines(const FinaleView& view) {
 #endif
 #ifdef POLYGLOT_A_IR_PIN
   if (view.role == 'A') {
-    if (view.emitterArmed) snprintf(r[7], sizeof(r[7]), "GPIO5 IR sent: %lu", (unsigned long)view.emissions);
-    else snprintf(r[7], sizeof(r[7]), "GPIO5 IR disabled");
+    if (view.emitterArmed) snprintf(r[7], sizeof(r[7]), "GPIO" PG_STR(POLYGLOT_A_IR_PIN) " IR sent: %lu", (unsigned long)view.emissions);
+    else snprintf(r[7], sizeof(r[7]), "GPIO" PG_STR(POLYGLOT_A_IR_PIN) " IR disabled");
   }
 #endif
   if (view.receivedFromB && view.repeatTemperature == 0) snprintf(r[6], sizeof(r[6]), "B: AC OFF #%lu", (unsigned long)view.receivedFromB);

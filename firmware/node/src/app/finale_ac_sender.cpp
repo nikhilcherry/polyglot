@@ -10,6 +10,12 @@
 #include <soc/io_mux_reg.h>
 #include "hal/board.h"
 #endif
+#if defined(POLYGLOT_IR_BRIDGE) && defined(ARDUINO)
+#include "app/finale_ir_bridge.h"
+#define BRIDGE_NOTE_EMISSION() finale::ir_bridge::noteOwnEmission()
+#else
+#define BRIDGE_NOTE_EMISSION() ((void)0)
+#endif
 
 namespace polyglot::ac_sender {
 namespace {
@@ -84,15 +90,18 @@ void samplePad() {
 }
 
 bool transmitEncoded() {
+  BRIDGE_NOTE_EMISSION();
   drivelink::hal::setLed(true);  // visible: the firmware is sending; not proof of IR light
   const bool queued = rmt_write_items(ir_probe::CHANNEL, waveform, sizeof(waveform) / sizeof(waveform[0]), false) == ESP_OK;
   if (queued) samplePad();
   const bool done = queued && rmt_wait_tx_done(ir_probe::CHANNEL, pdMS_TO_TICKS(400)) == ESP_OK;
   drivelink::hal::setLed(false);
+  BRIDGE_NOTE_EMISSION();
   return done;
 }
 #else
 bool transmitEncoded() {
+  BRIDGE_NOTE_EMISSION();
   return rmt_write_items(ir_probe::CHANNEL, waveform, sizeof(waveform) / sizeof(waveform[0]), false) == ESP_OK &&
          rmt_wait_tx_done(ir_probe::CHANNEL, pdMS_TO_TICKS(400)) == ESP_OK;
 }
