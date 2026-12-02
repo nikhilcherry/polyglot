@@ -12,3 +12,7 @@ secrets.h
 *.elf
 *.map
 *.egg-info/
+tools/explode_video/frames/
+tools/explode_video/stills/
+tools/explode_video/wormhole_video.blend
+tools/explode_video/*.mp4

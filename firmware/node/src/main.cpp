@@ -58,7 +58,7 @@ constexpr int RX_FRAMES_PER_LOOP = 4;
 uint32_t hardwareRandom() { return esp_random(); }
 
 // PRG button quick messages.
-constexpr const char* QUICK_MESSAGES[] = {"Hello", "OK", "On my way", "Wait", "Help!"};
+constexpr const char* QUICK_MESSAGES[] = {"RING", "OK", "Hello", "On my way", "Wait", "Help!"};
 constexpr size_t QUICK_COUNT = sizeof(QUICK_MESSAGES) / sizeof(QUICK_MESSAGES[0]);
 constexpr uint32_t BUTTON_SEND_COOLDOWN_MS = 1000;  // a click storm cannot flood the air
 constexpr uint32_t NOTICE_SHOW_MS = 2500;
@@ -366,6 +366,10 @@ void pollButton(uint32_t now) {
     const link::SubmitResult r = linkManager->sendText(msg, strlen(msg), now);
     lastButtonSendMs = now;
     buttonSentOnce = true;
+    // RING / OK are a mute-unmute pair (ring_mute_ble.py): after one, arm the other so the next
+    // click undoes it without a long press.
+    if (strcmp(msg, "RING") == 0) quickIndex = 1;
+    else if (strcmp(msg, "OK") == 0) quickIndex = 0;
     Serial.printf("BUTTON click -> CHAT %c -> \"%s\" (%s)\n", identity.role, msg, link::submitResultName(r));
     snprintf(note, sizeof(note), r == link::SubmitResult::Queued ? "sent> %s" : "FULL> %s", msg);
     showNotice(now, note);
