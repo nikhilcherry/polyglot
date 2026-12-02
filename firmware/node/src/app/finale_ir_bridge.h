@@ -12,6 +12,11 @@
 //   IR SEND <PROTO> <0xHEX> <bits>          -> IRTX OK|FAILED|BUSY ... (A's own LED)
 //   IR REMOTE <PROTO> <0xHEX> <bits>        -> IRTX QUEUED LORA ... (B replays it)
 //   @ir send ... / @ir remote ...           (Wormhole spelling, same meaning)
+// Any other remote (protocol the library doesn't know) is kept as raw timings:
+//   IRRX? then reports  IRRX <n> UNKNOWN 0x<hash> <timings>
+//   IRRAW? <offset>                         -> IRRAW <n> <total> <offset> t,t,t...  (us, 24 per line)
+//   IRBUF <offset> t,t,t...                 -> IRBUF OK <next offset>   (fill the replay buffer)
+//   IR SENDRAW <count> <kHz>                -> IRTX OK RAW <count> <kHz>  (A's LED; too big for LoRa)
 // LoRa wire format (A -> B): "IR <PROTO> <0xHEX> <bits>", at most 46 bytes.
 #pragma once
 #if defined(POLYGLOT_IR_BRIDGE) && defined(ARDUINO)
@@ -39,5 +44,9 @@ void queueRemote(const char* spec, size_t length);
 // Node B: replays a queued code if the transmitter is free.
 void poll(int pin);
 uint32_t replayed();
+// Raw timings of the last UNKNOWN press, and the raw replay buffer (Node A console).
+void formatRaw(uint32_t offset, char* out, size_t capacity);
+const char* fillRaw(const char* args, char* out, size_t capacity);
+bool transmitRaw(const char* args, int pin, char* reply, size_t capacity);
 }  // namespace finale::ir_bridge
 #endif

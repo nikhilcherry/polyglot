@@ -30,6 +30,13 @@ uint32_t presses = 0;
 bool haveLast = false;
 char lastLine[SPEC_MAX + 8]{};
 
+constexpr uint16_t RAW_MIN = 12;       // shorter bursts are receiver noise, not a remote
+constexpr size_t RAW_PER_LINE = 24;
+uint16_t lastRaw[polyglot::MAX_TIMINGS]{};
+uint16_t lastRawCount = 0;
+uint16_t txRaw[polyglot::MAX_TIMINGS]{};
+uint16_t txRawCount = 0;
+
 char pending[SPEC_MAX]{};
 volatile bool havePending = false;
 uint32_t replays = 0;
@@ -93,7 +100,17 @@ void observe(const polyglot::Capture& c) {
   decode_results r;
   const bool ok = decoder->decode(&r);
   p.rcvstate = kIdleState;
-  if (!ok || r.repeat || r.decode_type == UNKNOWN || r.decode_type == UNUSED) return;
+  if (!ok || r.repeat || r.decode_type == UNUSED) return;
+  if (r.decode_type == UNKNOWN) {
+    // Any remote the library can't name: keep the timings so it can still be learned and replayed.
+    if (c.count < RAW_MIN) return;
+    for (uint16_t i = 0; i < c.count; ++i) lastRaw[i] = c.timings[i] > 0xFFFF ? 0xFFFF : c.timings[i];
+    lastRawCount = c.count;
+    ++presses;
+    haveLast = true;
+    std::snprintf(lastLine, sizeof(lastLine), "UNKNOWN 0x%08llX %u", (unsigned long long)r.value, c.count);
+    return;
+  }
   ++presses;
   haveLast = true;
   std::snprintf(lastLine, sizeof(lastLine), "%s %s %u", typeToString(r.decode_type).c_str(),
@@ -163,5 +180,52 @@ void poll(int pin) {
 }
 
 uint32_t replayed() { return replays; }
+
+void formatRaw(uint32_t offset, char* out, size_t capacity) {
+  int used = std::snprintf(out, capacity, "IRRAW %lu %u %lu ", (unsigned long)presses, lastRawCount,
+                           (unsigned long)offset);
+  for (size_t i = offset, k = 0; i < lastRawCount && k < RAW_PER_LINE && used > 0 && (size_t)used < capacity; ++i, ++k)
+    used += std::snprintf(out + used, capacity - used, k ? ",%u" : "%u", lastRaw[i]);
+}
+
+const char* fillRaw(const char* args, char* out, size_t capacity) {
+  char* p = nullptr;
+  const unsigned long offset = std::strtoul(args, &p, 10);
+  if (p == args || offset > txRawCount || *p != ' ') return "IRBUF ERROR usage: IRBUF <offset> t,t,t";
+  size_t at = offset;
+  for (++p; *p;) {
+    char* end = nullptr;
+    const unsigned long v = std::strtoul(p, &end, 10);
+    if (end == p || !v || v > 0xFFFF || at >= polyglot::MAX_TIMINGS) return "IRBUF ERROR bad value or too long";
+    txRaw[at++] = static_cast<uint16_t>(v);
+    p = *end == ',' ? end + 1 : end;
+    if (*end && *end != ',') return "IRBUF ERROR bad separator";
+  }
+  txRawCount = at;
+  std::snprintf(out, capacity, "IRBUF OK %u", txRawCount);
+  return nullptr;
+}
+
+bool transmitRaw(const char* args, int pin, char* reply, size_t capacity) {
+  unsigned count = 0, khz = 0;
+  if (std::sscanf(args, "%u %u", &count, &khz) != 2 || !count || count != txRawCount || khz < 20 || khz > 60) {
+    std::snprintf(reply, capacity, "IRTX ERROR usage: IR SENDRAW <count = %u loaded> <kHz 20-60>", txRawCount);
+    return false;
+  }
+  if (polyglot::ir_probe::reserveTransmitter() != polyglot::ir_probe::Admission::Reserved) {
+    std::snprintf(reply, capacity, "IRTX BUSY RAW %u %u", count, khz);
+    return false;
+  }
+  noteOwnEmission();
+  IRsend sender(static_cast<uint16_t>(pin));
+  sender.begin();
+  sender.sendRaw(txRaw, count, khz);
+  digitalWrite(pin, LOW);
+  rmt_set_gpio(polyglot::ir_probe::CHANNEL, RMT_MODE_TX, static_cast<gpio_num_t>(pin), false);
+  noteOwnEmission();
+  polyglot::ir_probe::releaseTransmitter();
+  std::snprintf(reply, capacity, "IRTX OK RAW %u %u", count, khz);
+  return true;
+}
 }  // namespace finale::ir_bridge
 #endif

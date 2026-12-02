@@ -227,6 +227,13 @@ bool AcControl::bridgeCommand(const char* line) {
   char reply[ir_bridge::SPEC_MAX + 32];
   if (!strcmp(line, "IRRX?")) {
     ir_bridge::formatLast(reply, sizeof(reply));
+  } else if (!strncmp(line, "IRRAW? ", 7)) {
+    ir_bridge::formatRaw(strtoul(line + 7, nullptr, 10), reply, sizeof(reply));
+  } else if (!strncmp(line, "IRBUF ", 6) && role_ == REPEAT_SENDER) {
+    if (const char* error = ir_bridge::fillRaw(line + 6, reply, sizeof(reply))) snprintf(reply, sizeof(reply), "%s", error);
+  } else if (!strncmp(line, "IR SENDRAW ", 11) && role_ == REPEAT_SENDER) {
+    if (irBusy()) snprintf(reply, sizeof(reply), "IRTX BUSY RAW");
+    else ir_bridge::transmitRaw(line + 11, POLYGLOT_A_IR_PIN, reply, sizeof(reply));
   } else if (!spec) {
     return false;
   } else if (role_ != REPEAT_SENDER) {
