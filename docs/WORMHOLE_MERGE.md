@@ -69,3 +69,11 @@ the boards won't pair, so copy it first.
 - Earlier note: Untested: IRsend on GPIO19
   and GPIO21 handing the pin back to RMT, BLE on these boards (Wormhole saw one ipc1 stack
   canary boot crash with BLE), and ring_mute on Linux.
+
+## Added after the merge (PR: explode video + PRG ring)
+- **PRG ring on the plain `drivelink` node image:** `RING` is now the first quick message. Click RING,
+  then the next click sends OK (and back), so one board can mute and unmute the laptop through
+  `tools/ring_mute/ring_mute_ble.py` with no USB data cable. Not added to the Polyglot finale images,
+  where PRG is the pairing gesture; they use `SAY RING` / `SAY OK` on the console instead.
+- **`tools/explode_video/`:** Blender script that renders the explode-and-compress video of the node
+  (see its README).
