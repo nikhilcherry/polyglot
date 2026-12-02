@@ -11,19 +11,26 @@ python="$root/.venv-pio/bin/python"
 [[ -x "$pio" && -x "$python" ]] || { echo 'Install the PlatformIO environment first.' >&2; exit 2; }
 export PLATFORMIO_CORE_DIR="$root/.pio-core"
 printf '%s\n' 'Human hardware procedure. Verify radio approval before booting a transmitting build.' 'Available serial ports:'
-ports=$("$python" -c 'from serial.tools.list_ports import comports; print("\n".join(p.device for p in comports()))')
+ports=$("$python" -c 'from serial.tools.list_ports import comports
+for p in sorted(comports()):
+    print(p.device, p.location or "", sep="\t")')
 [[ -n "$ports" ]] || { echo 'No ports listed.' >&2; exit 1; }
 printf '%s\n' "$ports"
 read -r -p 'Type the full listed port: ' port
-[[ -n "$port" && "$port" != -* ]] && grep -Fqx -- "$port" <<<"$ports" || { echo 'Choose a listed port.' >&2; exit 2; }
+[[ -n "$port" && "$port" != -* ]] && cut -f1 <<<"$ports" | grep -Fx -- "$port" >/dev/null || { echo 'Choose a listed port.' >&2; exit 2; }
 read -r -p 'Type the board label (A or B): ' node
 [[ "$node" == A || "$node" == B ]] || { echo 'Unknown node.' >&2; exit 2; }
-read -r -p 'Type the build (two-node or one-node): ' build
+read -r -p 'Type the build (two-node, one-node, b-ir21 or b-ir5): ' build
 case "$build/$node" in
     two-node/A|two-node/B) environment=polyglot ;;
     one-node/A) environment=polyglot_one_node ;;
+    b-ir21/B) environment=polyglot_b_ir21 ;;
+    b-ir5/B) environment=polyglot_b_ir5 ;;
     *) echo 'Unsupported build and node combination.' >&2; exit 2 ;;
 esac
+if [[ "$node" == B && "$build" != b-ir21 ]]; then
+    echo 'This build runs the OLED. Disconnect any transmitter on GPIO21 before flashing.'
+fi
 expected="FLASH $node $build $port"
 printf 'Confirm the physical board label and type exactly "%s"\n' "$expected"
 read -r confirmed

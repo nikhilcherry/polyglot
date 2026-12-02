@@ -11,7 +11,7 @@ Complete the [simulator install](GETTING_STARTED.md#install). For all the tests 
 | `g++`, `flock`, `sha256sum` and `cmp` | Native tests, build locking and release checks |
 | OpenSSL headers and `libcrypto` (`libssl-dev` on Debian and Ubuntu) | Native storage tests |
 | Chrome or Chromium | Page test. Set `POLYGLOT_CHROME` if it is not on `PATH` |
-| Claude Code 2.1.332, with `claude` on `PATH` | Local client checks in the full test suite. They do not run a model |
+| Claude Code 2.1.332 or 2.1.333, with `claude` on `PATH` | Local client checks in the full test suite. They do not run a model |
 | PlatformIO 6.1.19 | Firmware builds and DriveLink tests |
 
 ```bash
@@ -142,11 +142,11 @@ To score real recordings, follow the [recording guide](RECORDING_GUIDE.md). Scor
 
 ### Add or change an MCP tool
 
-The current contract fixes the list at 13 tools, so adding one is a contract change. Agree on who can use it and update the contract first. Then update:
+The AC-control branch exposes 14 tools, so adding one is a contract change. Agree on who can use it and update the contract first. Then update:
 
 - the tool, `ROUTES`, its response model and, if needed, its error list in `mcp_server.py`;
 - the route, allowed-route list and input checks in `server_api.py`;
-- every check for the 13 tools, including those in `claude_demo.py`;
+- every check for the 14 tools, including those in `claude_demo.py`;
 - the access tests, [API reference](API.md) and current presentation documents.
 
 Return only the fields the client needs. Do not pass on unknown fields or error text.

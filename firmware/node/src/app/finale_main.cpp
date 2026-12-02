@@ -7,6 +7,8 @@
 #include <esp_log.h>
 #include <esp_random.h>
 
+#include "app/finale_ir_probe.h"
+#include "app/finale_ac_control.h"
 #include "app/finale_radio.h"
 #include "app/finale_usb.h"
 #include "display/oled_ui.h"
@@ -37,14 +39,37 @@ class Uart final : public finale::UsbOutput {
   }
 };
 
+#ifdef POLYGLOT_AC_WIRED
+// A's USB port is the AC console, so capture events are drained and dropped.
+class Discard final : public finale::UsbOutput {
+ public:
+  size_t available() const override { return 4096; }
+  size_t writeSome(const char*, size_t count) override { return count; }
+};
+#endif
+
 class Node final : public LightServices, public SerialServices, public StoreExecutor, public CaptureObserver {
  public:
   explicit Node(const hal::Identity& id)
-      : role_(id.role), radio_(id.nodeId, *this), api_(store_, capture_, *this, boot_, false, this) {}
+      : role_(id.role),
+#ifdef POLYGLOT_AC_REMOTE
+        ac_(id.nodeId, id.role),
+#else
+        radio_(id.nodeId, *this),
+#endif
+        api_(store_, capture_, *this, boot_, false, this) {}
 
   void begin() {
     nonce(boot_);
+#ifdef POLYGLOT_B_IR_PIN
+    if (role_ == 'B') ir_probe::begin();
+#ifdef POLYGLOT_A_IR_PIN
+    if (role_ == 'A') ir_probe::beginNodeA();
+#endif
+    if (role_ == 'A' || POLYGLOT_B_IR_PIN != board::OLED_RST) oled_ = display::begin();
+#else
     oled_ = display::begin();
+#endif
     if (!enrolled()) return;
     pinMode(board::PRG_BUTTON, INPUT_PULLUP);
     store_.boot();
@@ -66,20 +91,44 @@ class Node final : public LightServices, public SerialServices, public StoreExec
       if (xTaskCreate(saveWorker, "pg-store", 8192, this, 1, &worker_) != pdPASS)
         storageOk_.store(false);
     }
+#ifdef POLYGLOT_AC_REMOTE
+    if (role_ == 'A') ac_.setMonitor(&monitor_);
+    ac_.begin();
+#else
     if (storageHealthy() && (role_ == 'B' || ONE_NODE)) lights_.begin();
     radio_.begin(millis(), storageHealthy() ? store_.epoch() : 0, store_.highWater());
+#endif
   }
 
   void loopOnce() {
     const uint32_t now = millis();
     if (enrolled()) {
+#ifdef POLYGLOT_AC_REMOTE
+      ac_.tick();
+#ifndef POLYGLOT_AC_WIRED
+      if (role_ == 'B' && !ac_.irBusy() && ir_probe::poll()) ir_probe::writeStatus(readiness());
+#endif
+#else
       if (blank_ && wizInstallationEpoch()) provision(now);
       radio_.tick();
+#ifdef POLYGLOT_B_IR_PIN
+      if (ir_probe::poll()) ir_probe::writeStatus(readiness());
+#endif
+#endif
       if (role_ == 'A') pollReceiver();
     }
     if (oled_ && now - rendered_ >= 250) {
       rendered_ = now;
-      display::renderFinale({role_, latest_, readiness()});
+      display::FinaleView view{role_, latest_, readiness()};
+#ifdef POLYGLOT_AC_REMOTE
+      view.receivedFromB = ac_.receivedFromB();
+      view.repeatTemperature = ac_.repeatTemperature();
+#ifdef POLYGLOT_A_IR_PIN
+      view.emitterArmed = ac_.emitterArmed();
+      view.emissions = ac_.emissions();
+#endif
+#endif
+      display::renderFinale(view);
     }
     if (oled_) display::pump();
   }
@@ -87,12 +136,20 @@ class Node final : public LightServices, public SerialServices, public StoreExec
   bool storageHealthy() const override {
     return storageOk_.load() && (role_ != 'A' || (save_.load() == Idle && store_.healthy()));
   }
+#ifdef POLYGLOT_AC_REMOTE
+  // The AC build owns the SX1262. USB light actions stay unavailable.
+  bool executionAllowed() const override { return false; }
+  bool actionBusy() const override { return false; }
+  const char* submit(uint8_t, uint64_t&) override { return "unavailable"; }
+#else
   bool executionAllowed() const override { return storageHealthy() && radio_.ready(); }
   bool actionBusy() const override { return radio_.busy(); }
   const char* submit(uint8_t action, uint64_t& id) override {
     if (capture_.experimentActive()) return "busy";
     return radio_.submit(action, 0, millis(), id);
   }
+#endif
+  const AcMonitor* acMonitor() const override { return &monitor_; }
   void nonce(char out[33]) override {
     constexpr char digits[] = "0123456789abcdef";
     uint8_t bytes[16];
@@ -169,7 +226,11 @@ class Node final : public LightServices, public SerialServices, public StoreExec
   bool enrolled() const { return role_ == 'A' || (!ONE_NODE && role_ == 'B'); }
   const char* readiness() const {
     if (!enrolled()) return "Board not enrolled";
-    if (blank_ && wizInstallationEpoch()) {
+#ifdef POLYGLOT_AC_REMOTE
+    return ac_.readiness();
+#else
+    if (blank_) {
+      if (!wizInstallationEpoch()) return "Set installation epoch";
       using field::ArmState;
       return gesture_.state() == ArmState::Confirm || gesture_.state() == ArmState::ConfirmWaitRelease
           ? "Pair? release then click" : "Hold PRG 3s to pair";
@@ -180,6 +241,7 @@ class Node final : public LightServices, public SerialServices, public StoreExec
     if (!radio_.ready()) return "Link unavailable";
     if ((role_ == 'B' || ONE_NODE) && !bulbsReady()) return "Lights unavailable";
     return "Ready";
+#endif
   }
   void provision(uint32_t now) {
     if (gesture_.update(digitalRead(board::PRG_BUTTON) == LOW, now) != field::ArmAction::Arm) return;
@@ -189,6 +251,7 @@ class Node final : public LightServices, public SerialServices, public StoreExec
   }
 
   void observeCapture(const Capture& capture) override {
+    monitor_.observe(capture);
     output_.observe(capture, storageHealthy() ? store_.triggers() : TriggerTable{});
   }
 
@@ -204,11 +267,13 @@ class Node final : public LightServices, public SerialServices, public StoreExec
         capture_.noteUnavailable();
       }
     }
+#ifndef POLYGLOT_AC_WIRED
     for (unsigned n = 0; !reserving_ && n < 64 && api_.accepting() && Serial.available(); ++n) {
       int byte = Serial.read();
       if (byte < 0) break;
       api_.feed(static_cast<char>(byte), captureNowUs());
     }
+#endif
     api_.tick(captureNowUs());
     const uint64_t nowMs = captureNowUs() / 1000;
     const bool experiment = capture_.experimentActive();
@@ -225,8 +290,10 @@ class Node final : public LightServices, public SerialServices, public StoreExec
     const size_t count = storageHealthy() ? store_.ruleRefs(rules) : 0;
     const uint8_t rule = gate_.poll(nowMs, capture_.receiverIdle(), afterGeneration, rules, count);
     if (rule && !experiment && executionAllowed()) {
+#ifndef POLYGLOT_AC_REMOTE
       uint64_t id;
       radio_.submit(store_.ruleAction(rule), rule, millis(), id);
+#endif
     }
     // Only refill outside raw acquisition, with no partially received physical press.
     if (storageHealthy() && !store_.idsAvailable() && !experiment && !actionBusy() &&
@@ -245,11 +312,20 @@ class Node final : public LightServices, public SerialServices, public StoreExec
   GpioEdgeSource source_;
   CaptureEngine capture_{source_};
   PressGate gate_;
+  AcMonitor monitor_;
   finale::CaptureOutput output_{capture_, gate_};
   finale::UsbLines usb_;
+#ifdef POLYGLOT_AC_WIRED
+  Discard uart_;
+#else
   Uart uart_;
+#endif
   WizLights lights_;
+#ifdef POLYGLOT_AC_REMOTE
+  finale::AcControl ac_;
+#else
   finale::RadioRuntime radio_;
+#endif
   SerialApi api_;
   field::ArmGesture gesture_{{1000, 3000, 5000, 30000, 1000, 600, 30}};
   LightProgress latest_;
@@ -269,10 +345,29 @@ Node* app = nullptr;
 
 void setup() {
   esp_log_level_set("*", ESP_LOG_NONE);
+#ifdef POLYGLOT_B_IR_PIN
+  const auto id = hal::readIdentity();
+  if (id.role == 'B') {
+    digitalWrite(POLYGLOT_B_IR_PIN, LOW);
+    pinMode(POLYGLOT_B_IR_PIN, OUTPUT);
+  } else {
+#ifdef POLYGLOT_AC_REMOTE
+    if (id.role != 'A') return;
+#else
+    return;
+#endif
+  }
+  hal::init(id.role == 'A' || POLYGLOT_B_IR_PIN != board::OLED_RST);
+  static Node node(id);
+#else
   hal::init();
   static Node node(hal::readIdentity());
+#endif
   app = &node;
   node.begin();
 }
-void loop() { app->loopOnce(); }
+void loop() {
+  if (app) app->loopOnce();
+  else delay(50);
+}
 #endif

@@ -72,3 +72,18 @@ def test_loopback_role_boundaries_and_end_to_end_exact(tmp_path):
             assert (await post("/api/reset", {}, human))[1]["reset"] == "confirmed"
 
     asyncio.run(go())
+
+
+def test_shutdown_with_dashboard_stream_open(tmp_path):
+    async def run():
+        pg = Polyglot(SimHub(), tmp_path)
+        server = TestServer(make_app(pg), host="127.0.0.1")
+        async with TestClient(server) as client:
+            origin = str(client.make_url("/")).rstrip("/")
+            async with client.ws_connect("/ws", headers={"Origin": origin}) as socket:
+                await socket.receive_json()
+                async with asyncio.timeout(2):
+                    await asyncio.gather(socket.receive(), server.close())
+                assert socket.closed and not pg.listeners
+
+    asyncio.run(run())

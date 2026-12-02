@@ -1,5 +1,7 @@
 # Human bench sheet
 
+The Version 2 bench verified the flashed Node A receiver, USB status reads, and three one-shot infrared transmissions from B to A. The rows below are the qualification checklist for a complete installation. [Version 2 results and remaining checks](VERSION_2.md#what-remains-on-the-bench)
+
 Record the operator, UTC time, firmware commit, build, board role, remote model and settings, bulb count and equipment for every run. Leave the result blank until measured. Do not enter Wi-Fi credentials. Amma's participation requires her agreement. Use the bulbs only as an agreed signal.
 
 | Order | Human test and pass condition | Evidence and result |

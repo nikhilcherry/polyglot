@@ -45,3 +45,36 @@ def test_previous_attempt_is_readable_without_selecting_it_as_live(tmp_path):
             assert (await client.get("/api/history/" + "0" * 32)).status == 404
             assert pg.snapshot()["experiment"]["id"] == second
     asyncio.run(run())
+
+
+def test_public_reads_share_capture_metadata_without_reloading_timings(tmp_path, monkeypatch):
+    async def run():
+        pg = Polyglot(SimHub(clock=SimClock(manual=True)), tmp_path)
+        async with TestClient(TestServer(make_app(pg), host="127.0.0.1")) as client:
+            scans = []
+            original = pg.store.prefix
+
+            def counted(experiment, seq):
+                scans.append(experiment)
+                return original(experiment, seq)
+
+            monkeypatch.setattr(pg.store, "prefix", counted)
+            ident = (await pg.experiments.start())["id"]
+            assert scans == [ident]
+            for path in ("prediction", "activity", "rules", "signals"):
+                assert (await client.get("/api/" + path)).status == 200
+            assert scans == [ident]
+            for seq in (1, 2):
+                pg.hub.clock.advance(1000)
+                await pg.hub.press_temperature(20)
+                await pg.ordered("list")
+                current = await (await client.get("/api/experiment")).json()
+                assert [c["seq"] for c in current["experiment"]["heard"]] == list(range(1, seq + 1))
+            assert scans == [ident]
+        reopened = Polyglot(SimHub(), tmp_path)
+        try:
+            assert reopened.snapshot()["experiment"]["heard"] == current["experiment"]["heard"]
+        finally:
+            reopened.store.close()
+
+    asyncio.run(run())

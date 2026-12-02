@@ -26,6 +26,8 @@ EXP = {"id": DRAFT, "status": "running", "lock": None, "locks": [], "solution": 
        "taught": [], "request": None, "stopped": False, "training_frozen": False, "raw": SENSITIVE}
 RULE = {"id": DRAFT, "status": "pending", "outcome": None, "trigger": "call_button", "action": "amma_light_on",
         "source": "MCP", "readback": "When call button is pressed, turn the light on.", "matcher": SENSITIVE}
+AC_CODE = {"state": "0xB2BF40", "power": "cool", "temperature": 24}
+AC = {"last_seen": AC_CODE, "captures": 1, "last_timing_count": 199, "raw": SENSITIVE}
 TEST_CASES = [
     ("list_signals", "GET", "/api/signals", {}, {"signals": [SIGNAL]}),
     ("learn_signal", "POST", "/api/learn", {"name": "call_button"}, {"learning": SIGNAL}),
@@ -45,6 +47,7 @@ TEST_CASES = [
     ("recent_activity", "GET", "/api/activity", {}, {"activity": [
         {"utc": "2026-11-01T12:00:00+00:00", "kind": "rx", "source": "SIMULATED", "code": SENSITIVE}]}),
     ("send_signal", "POST", "/api/send", {"name": "amma_light_on"}, {"request_id": REQUEST_ID}),
+    ("ac_status", "GET", "/api/ac", {}, {"ac": AC}),
 ]
 
 
@@ -106,6 +109,8 @@ def test_full_stdio_inventory_and_route_mapping():
                 ("propose_rule", {"action": "amma_light_off", "range": {"below": True}}),
                 ("propose_rule", {"action": "amma_light_on", "trigger": "amma_light_off"}),
                 ("send_signal", {"name": "call_button"}), ("send_signal", {"name": "amma_light_on", "raw": []}),
+                ("ac_send", {"power": "cool", "temperature": 24}),
+                ("ac_repeat", {"power": "off", "seconds": 60}), ("ac_stop", {}),
                 ("learn_signal", {"name": "amma_light_on"}), ("learn_signal", {"name": "../button"}),
                 ("learn_signal", {"name": "button", "kind": "action"}), ("delete_rule", {"id": True}),
                 ("delete_rule", {"id": "1"}), ("rule_status", {"id": "../page"}),

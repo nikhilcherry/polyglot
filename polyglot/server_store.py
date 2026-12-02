@@ -46,6 +46,22 @@ class ServerStore:
             }
         )
         self.failed = False
+        self._summary_experiment = None
+        self._summaries = []
+
+    @staticmethod
+    def _capture_summary(raw):
+        return {k: raw[k] for k in ("seq", "start_ms", "end_ms", "overflow", "capture_loss")}
+
+    def capture_summaries(self, experiment_id):
+        """Keep only the selected journal's display fields in memory. Raw data stays on disk."""
+        if self._summary_experiment == experiment_id:
+            return self._summaries
+        rows = [self._capture_summary(raw) for raw in self.prefix(experiment_id, 2**32 - 1)]
+        if self.state["experiment"] and experiment_id == self.state["experiment"]["id"]:
+            self._summaries = rows
+            self._summary_experiment = experiment_id
+        return rows
 
     def save(self, raw=None):
         if self.failed:
@@ -63,6 +79,8 @@ class ServerStore:
                         "INSERT OR REPLACE INTO experiments VALUES(?,?)", (exp["id"], canonical_json(exp))
                     )
                 self.db.execute("INSERT OR REPLACE INTO state VALUES(1,?)", (canonical_json(self.state),))
+            if raw is not None and self._summary_experiment == exp["id"]:
+                self._summaries.append(self._capture_summary(raw))
         except (sqlite3.Error, ValueError):
             self.failed = True
             raise StateError("store_error", 503) from None

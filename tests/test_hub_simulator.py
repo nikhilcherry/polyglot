@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import json
+from pathlib import Path
 import subprocess
 import sys
 from unittest.mock import patch
@@ -50,6 +51,34 @@ async def error(code, pending):
         await pending
     assert raised.value.code == code
     return raised.value
+
+
+@scenario
+async def test_coolix_status_observes_external_frames_and_retains_last_valid_code(h, events):
+    sample = Path(__file__).parent / "vectors" / "coolix-24c.inc"
+    timings = [int(value) for value in sample.read_text().split(",")]
+    await h.request("experiment_start", experiment=EXP)
+    for frame, count, seen in [
+        (h.ac.frame(22), 1, None),  # the synthetic temperature demo uses a different protocol
+        (Frame(timings, None), 2, "0xB2BF40"),
+        (Frame(timings[:-1], None), 3, "0xB2BF40"),
+    ]:
+        await h._hear([(frame, 0)])
+        status = await h.request("ac_status")
+        assert (status["seen"], status["captures"], status["last_count"]) == (seen, count, len(frame.timings))
+    await h.request("experiment_stop", experiment=EXP)
+    await h.stop()
+    h.node.reboot()
+    await h.start()
+    status = await h.request("ac_status")
+    assert (status["seen"], status["captures"], status["last_count"]) == (None, 0, 0)
+    await h.request("experiment_start", experiment=EXP)
+    h.faults.arm("capture_loss")
+    await h._hear([(Frame(timings, None), 0)])
+    assert (await h.request("ac_status"))["captures"] == 0
+    await h._hear([(Frame(timings, None), 0)])  # retained but marked unreliable after loss
+    status = await h.request("ac_status")
+    assert (status["seen"], status["captures"], status["last_count"]) == (None, 1, 99)
 
 
 @scenario
@@ -247,6 +276,58 @@ async def test_nested_event_callback_can_issue_read_only_fence(h, events):
     end = await h.request("list")
     await h.wait_consumed(end.event_cursor, timeout=1)
     assert events == [None]
+
+
+@scenario
+async def test_disconnect_wakes_cursor_waiter_even_while_callback_is_stalled(h, events):
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def stalled(ev):
+        entered.set()
+        await release.wait()
+
+    h.on_event = stalled
+    try:
+        await h.press("call_button")
+        await asyncio.wait_for(entered.wait(), 1)
+        fence = await h.request("list")
+        waiter = asyncio.create_task(h.wait_consumed(fence.event_cursor, timeout=1))
+        await asyncio.sleep(0)
+        h.faults.arm("disconnect_after", op="list")
+        await error("disconnected", h.request("list"))
+        await error("disconnected", waiter)
+    finally:
+        release.set()
+
+
+def test_cancelling_reconnect_during_failed_handshake_teardown():
+    async def run():
+        h = SimHub()
+        entered, cleaning = asyncio.Event(), asyncio.Event()
+
+        async def consume(_event):
+            entered.set()
+            try:
+                await asyncio.Future()
+            finally:
+                cleaning.set()
+                await asyncio.Future()
+
+        async def fail_open():
+            h._enqueue_event({"ev": "error", "error": "bad_json"})
+            await entered.wait()
+            raise OSError("connection lost during open")
+
+        h.on_event = consume
+        h._open = fail_open
+        reconnect = asyncio.create_task(h.start())
+        await asyncio.wait_for(cleaning.wait(), 1)
+        reconnect.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(reconnect, 1)
+        await h.stop()
+
+    asyncio.run(run())
 
 
 @scenario

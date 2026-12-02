@@ -608,6 +608,9 @@ class SimNodeA:
         self.raw_queue: deque[tuple[dict, dict | None]] = deque()
         self.loss_notice = False
         self.upload: _Upload | None = None
+        self.ir_captures = 0
+        self.ir_last_count = 0
+        self.coolix_seen: str | None = None
         self.busy = False
         self.last_end_ms: int | None = None
         self.held_code: dict[str, Any] | None = None
@@ -839,6 +842,31 @@ class SimNodeA:
         self._start(self._transaction(0, m["action"], rid, manual=True))
         return {"request_id": P.request_id_hex(rid)}
 
+    def _op_ac_status(self, m: dict[str, Any]) -> dict[str, Any]:
+        return {"seen": self.coolix_seen, "captures": self.ir_captures, "last_count": self.ir_last_count}
+
+    def _observe_ir(self, timings: list[int], unreliable: bool) -> None:
+        """Apply the firmware's first-frame Coolix checks to an external IR capture."""
+        self.ir_captures = (self.ir_captures + 1) & P.U32
+        self.ir_last_count = min(len(timings), P.MAX_TIMINGS)
+        if (unreliable or len(timings) < 99 or not 3700 <= timings[0] <= 5700
+                or not 3400 <= timings[1] <= 5400 or not 250 <= timings[98] <= 950):
+            return
+        value = 0
+        for start in (2, 34, 66):
+            pair = 0
+            for i in range(start, start + 32, 2):
+                mark, space = timings[i], timings[i + 1]
+                one = 1150 <= space <= 2150
+                if not 250 <= mark <= 950 or not (one or 200 <= space <= 950):
+                    return
+                pair = (pair << 1) | one
+            byte = pair >> 8
+            if byte ^ (pair & 0xff) != 0xff:
+                return
+            value = (value << 8) | byte
+        self.coolix_seen = f"0x{value:06X}"
+
     def _start(self, coro: Awaitable[Any]) -> None:
         t = self.spawn(coro)
         self.tasks.add(t)
@@ -919,6 +947,7 @@ class SimNodeA:
                 return
             if overflow:
                 self.capture_loss = self.loss_notice = True
+            self._observe_ir(timings, self.capture_loss)
             raw = {"ev": "raw", "boot": self.boot_id, "experiment": self.experiment, "seq": seq,
                    "start_ms": start_ms, "end_ms": end_ms, "timings": timings[:P.MAX_TIMINGS],
                    "overflow": overflow, "capture_loss": self.capture_loss}
@@ -928,6 +957,7 @@ class SimNodeA:
             if not self.raw_output_paused:
                 self.drain_captures()
             return  # no automation during an experiment
+        self._observe_ir(timings, overflow)
         if decoded:
             self.emit({"ev": "rx", "node": "A", "start_ms": start_ms, "end_ms": end_ms, "seq": None,
                        "repeat": repeat, "code": decoded})

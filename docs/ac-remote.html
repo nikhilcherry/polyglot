@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AC remote · Polyglot</title>
+<style>
+:root { color-scheme:light dark; --bg:#fbfaf7; --fg:#1d2321; --muted:#59645e; --line:#cbd2cb; --accent:#99411b; --surface:#fff; }
+@media(prefers-color-scheme:dark){:root{--bg:#171b18;--fg:#ebeee8;--muted:#b2bab2;--line:#515b53;--accent:#ffaf80;--surface:#212723}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.55 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.5rem 1rem 3rem}h1{font-size:2.4rem;line-height:1.1;margin:.65rem 0 1.3rem}
+h2{font-size:1.14rem;margin:0 0 .7rem}section{border-top:1px solid var(--line);padding:1.1rem 0}
+p{margin:.45rem 0}a,summary{color:var(--accent)}label{display:block;font-weight:600;margin:.55rem 0 .25rem}
+button,input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.4rem;min-height:2.95rem;padding:.5rem .85rem}
+button{cursor:pointer}button:disabled,input:disabled{opacity:.5;cursor:auto}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}.row input{min-width:0;width:9rem}
+.power{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}.power button{min-height:4rem;font-size:1.18rem;font-weight:700}
+#on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+#result{font-family:ui-monospace,monospace;font-size:1.22rem;font-weight:620;min-height:1.9rem}
+details{margin:1rem 0;color:var(--muted)}summary{cursor:pointer}code{overflow-wrap:anywhere}
+.small{color:var(--muted);font-size:.93rem}
+</style>
+</head>
+<body><main>
+<a href="index.html">Polyglot docs</a>
+<h1>AC remote</h1>
+<section aria-labelledby="board-title">
+<h2 id="board-title">Bluetooth connection</h2>
+<p class="small">Choose <strong>Polyglot AC A</strong> near you to use LoRa, or <strong>Polyglot AC B</strong> for a direct connection near the AC.</p>
+<p id="link-status" role="status">Disconnected</p>
+<div class="row"><button id="connect" type="button">Connect a board</button><button type="button" id="disconnect" disabled>Disconnect</button></div>
+<form id="access" hidden>
+<label for="pin">Six-digit code on Node A’s display</label>
+<div class="row"><input id="pin" type="password" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required><button id="unlock">Unlock</button></div>
+</form>
+</section>
+<section aria-labelledby="power-title">
+<h2 id="power-title">AC power</h2>
+<div class="power"><button type="button" id="on" disabled>Turn on</button><button type="button" id="off" disabled>Turn off</button></div>
+<p class="small">On restores the last cooling setting. The first On uses 24°C if the board has no saved setting.</p>
+</section>
+<section id="repeat" hidden aria-labelledby="repeat-title">
+<h2 id="repeat-title">Repeat infrared on Node A</h2>
+<p class="small">Connect to B and aim A’s GPIO5 emitter at the AC. B sends the settings over LoRa. A runs the infrared timer locally. Restart the repeat if B loses power.</p>
+<div id="repeat-settings" hidden>
+<label for="repeat-temperature">Cooling temperature (°C)</label>
+<input type="number" id="repeat-temperature" min="17" max="30" step="1" value="25" required>
+<label for="repeat-ir">Infrared interval on A (ms)</label>
+<input type="number" id="repeat-ir" min="1" max="2147483647" step="1" value="1000" required>
+<label for="repeat-radio">LoRa interval from B to A (ms)</label>
+<input type="number" id="repeat-radio" min="1" max="2147483647" step="1" value="1000" required>
+<p class="small">1,000 ms is one second. Frame duration, airtime and retries can make short intervals longer.</p>
+</div>
+<div class="row"><button type="button" id="repeat-start">Start repeat</button><button type="button" id="repeat-stop">Stop repeat</button><button type="button" id="repeat-status">Read delivery count</button></div>
+<p id="repeat-result" role="status"></p>
+</section>
+<section aria-labelledby="response-title">
+<h2 id="response-title">Board response</h2>
+<p id="result" role="status">Connect to read the board’s AC status.</p>
+<p class="small">IR SENT means Node B emitted the command. Check the AC itself to verify its response.</p>
+<button id="status" type="button" disabled>Read AC status</button>
+</section>
+<details id="manual"><summary>Bluetooth connection help</summary>
+<p>Open this page over HTTPS in a browser with Web Bluetooth. Turn on Bluetooth, choose a nearby Polyglot AC board, then enter its six-digit access code. Unlocking connects the phone’s MCP client to the board.</p>
+<p>A compatible board advertises service <code>8ce21000-2a89-448d-975c-8875a04fa451</code>. It must support the AC power tools over the MCP Bluetooth service. The phone enables power controls after it finishes discovering those tools.</p>
+</details>
+<script>
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const uuid = part => "8ce2100" + part + "-2a89-448d-975c-8875a04fa451";
+  const tools = {on:"ac_turn_on", off:"ac_turn_off", status:"ac_status"};
+  const repeatTools = {"repeat-start":"ac_repeat_cool_24","repeat-stop":"ac_stop_repeat","repeat-status":"ac_repeat_status"};
+  const version = "2025-11-25";
+  const encoder = new TextEncoder(), decoder = new TextDecoder("utf-8", {fatal:true});
+  const available = window.isSecureContext && !!navigator.bluetooth;
+  let active = null, needsStatus = false;
+
+  function controls() {
+    const ready = active?.phase === "ready" && !active.busy;
+    $("repeat").hidden = !active?.hasRepeat;
+    $("repeat-settings").hidden = !active?.configurable;
+    for (const id of Object.keys(repeatTools)) $(id).disabled = !ready;
+    $("connect").disabled = !available || !!active;
+    $("disconnect").disabled = !active?.device;
+    $("access").hidden = !["locked", "unlocking"].includes(active?.phase);
+    $("unlock").disabled = active?.phase !== "locked";
+    $("status").disabled = !ready;
+    $("on").disabled = $("off").disabled = !ready || needsStatus;
+  }
+  function close(s, message) {
+    if (s !== active) return;
+    active = null;
+    if (s.pending) s.pending.reject(Error(message));
+    s.authRx?.removeEventListener("characteristicvaluechanged", s.onAuth);
+    s.mcpRx?.removeEventListener("characteristicvaluechanged", s.onMcp);
+    s.device?.removeEventListener("gattserverdisconnected", s.onDisconnect);
+    if (s.device?.gatt.connected) s.device.gatt.disconnect();
+    $("pin").value = "";
+    $("repeat-result").textContent = "";
+    $("link-status").textContent = "Disconnected";
+    $("result").textContent = message;
+    controls();
+  }
+  function check(s) {
+    if (s !== active) throw Error("Board disconnected.");
+  }
+
+  // Wait for both the ATT write completion and the matching application reply.
+  // A fast indication may arrive before the final write promise settles.
+  async function exchange(s, id, send) {
+    check(s);
+    if (s.pending) throw Error("Another request is pending.");
+    let timer;
+    const response = new Promise((resolve,reject) => { s.pending = {id, resolve, reject}; });
+    const timeout = new Promise((_,reject) => {
+      timer = setTimeout(() => reject(Error("Board response timed out.")), id === "auth" ? 16000 : 45000);
+    });
+    try {
+      const [, message] = await Promise.race([Promise.all([Promise.resolve().then(send),response]),timeout]);
+      return message;
+    } finally {
+      clearTimeout(timer);
+      s.pending = null;
+    }
+  }
+  async function writeFrame(s, message) {
+    const payload = encoder.encode(JSON.stringify(message));
+    if (payload.length > 1024) throw Error("MCP request too large.");
+    const framed = new Uint8Array(payload.length + 1);
+    framed.set(payload);
+    framed[payload.length] = 10;
+    for (let offset = 0; offset < framed.length; offset += 20) {
+      check(s);
+      await s.mcpTx.writeValueWithResponse(framed.subarray(offset,offset+20));
+      // Leave a radio interval between fragments on a weak Bluetooth link.
+      if (offset + 20 < framed.length) await new Promise(resolve => setTimeout(resolve, 75));
+    }
+  }
+  function receive(s, view) {
+    if (active !== s) return;
+    try {
+      for (const byte of new Uint8Array(view.buffer, view.byteOffset, view.byteLength)) {
+        if (byte !== 10) {
+          if (s.used >= s.buffer.length) throw Error();
+          s.buffer[s.used++] = byte;
+          continue;
+        }
+        const msg = JSON.parse(decoder.decode(s.buffer.subarray(0,s.used)));
+        s.used = 0;
+        if (msg?.jsonrpc !== "2.0") throw Error();
+        if (!s.pending || msg.id !== s.pending.id) continue;
+        if (msg.error) s.pending.reject(Error("MCP error: " + (msg.error.message || "Request refused.")));
+        else if (msg.result && typeof msg.result === "object") s.pending.resolve(msg.result);
+        else throw Error();
+      }
+    } catch {
+      close(s, needsStatus ? "Invalid MCP response. Reconnect and read AC status before another power command." :
+        "Invalid MCP response. Check the board firmware and reconnect.");
+    }
+  }
+  function rpc(s, method, params) {
+    const id = ++s.sequence;
+    return exchange(s,id,() => writeFrame(s,{jsonrpc:"2.0", id, method, params}));
+  }
+  async function initialize(s) {
+    s.phase = "initializing";
+    $("link-status").textContent = s.name + " · discovering MCP tools…";
+    controls();
+    s.mcpTx = await s.service.getCharacteristic(uuid(3));
+    s.mcpRx = await s.service.getCharacteristic(uuid(4));
+    check(s);
+    s.onMcp = event => receive(s,event.target.value);
+    s.mcpRx.addEventListener("characteristicvaluechanged",s.onMcp);
+    await s.mcpRx.startNotifications();
+    const hello = await rpc(s,"initialize",{
+      protocolVersion:version, capabilities:{}, clientInfo:{name:"polyglot-phone", version:"1.0"}
+    });
+    if (hello.protocolVersion !== version || !hello.capabilities?.tools) throw Error("Incompatible MCP service.");
+    await writeFrame(s,{jsonrpc:"2.0",method:"notifications/initialized"});
+    const inventory = await rpc(s,"tools/list",{});
+    const names = new Set(inventory.tools?.map(tool => tool.name));
+    if (!Object.values(tools).every(name => names.has(name))) throw Error("Board is missing AC tools.");
+    check(s);
+    s.configurable = names.has("ac_configure_repeat");
+    s.hasRepeat = Object.values(repeatTools).every(name => names.has(name));
+    $("repeat-start").textContent = s.configurable ? "Start or update repeat" : "Start 24°C repeat";
+    s.phase = "ready";
+    $("link-status").textContent = s.name + " · MCP connected";
+    $("result").textContent = needsStatus ? "Read AC status before another power command." : "Ready.";
+    controls();
+  }
+  async function unlock(event) {
+    event.preventDefault();
+    const s = active, pin = $("pin").value;
+    if (s?.phase !== "locked" || !/^[0-9]{6}$/.test(pin)) return;
+    $("pin").value = "";
+    s.phase = "unlocking";
+    $("result").textContent = "Checking access code…";
+    controls();
+    try {
+      const text = await exchange(s,"auth",() => s.authTx.writeValueWithResponse(encoder.encode("AUTH " + pin)));
+      check(s);
+      if (text !== "OK unlocked") {
+        s.phase = "locked";
+        $("result").textContent = text;
+        controls();
+        return;
+      }
+      await initialize(s);
+    } catch (err) {
+      close(s,"Could not open MCP on this board. " + err.message + " Reconnect to try again.");
+    }
+  }
+  async function callTool(kind) {
+    const s = active;
+    const power = kind !== "status";
+    if (s?.phase !== "ready" || s.busy || (power && needsStatus)) return;
+    s.busy = true;
+    if (power) needsStatus = true;
+    $("result").textContent = "Waiting for the board…";
+    controls();
+    try {
+      const result = await rpc(s,"tools/call",{name:tools[kind], arguments:{}});
+      check(s);
+      const text = result.content?.find(item => item.type === "text")?.text;
+      if (typeof text !== "string") throw Error("Missing tool result.");
+      if (!result.isError && ((kind === "off" && text === "IR SENT OFF") ||
+          (kind === "on" && /^IR SENT (1[7-9]|2[0-9]|30)C$/.test(text)) ||
+          (!power && /^STATUS (OFF|UNKNOWN|(1[7-9]|2[0-9]|30)C)$/.test(text)))) needsStatus = false;
+      $("result").textContent = text + (needsStatus ? " · Read AC status before another power command." : "");
+    } catch (err) {
+      close(s, needsStatus ? "Outcome unknown. Reconnect and read AC status before another power command." :
+        "AC status unavailable. Reconnect to read it again.");
+    } finally {
+      if (s === active) { s.busy = false; controls(); }
+    }
+  }
+  async function repeatCommand(id) {
+    const s = active;
+    if (!s?.hasRepeat || s.phase !== "ready" || s.busy) return;
+    const configure = s.configurable && id === "repeat-start";
+    const args = {};
+    if (configure) {
+      for (const [field, key] of [["repeat-temperature","temperature_c"],["repeat-ir","ir_interval_ms"],["repeat-radio","radio_interval_ms"]]) {
+        const input = $(field);
+        if (!input.reportValidity()) return;
+        args[key] = input.valueAsNumber;
+      }
+    }
+    s.busy = true;
+    controls();
+    try {
+      const result = await rpc(s,"tools/call",{name:configure ? "ac_configure_repeat" : repeatTools[id],arguments:args});
+      check(s);
+      const text = result.content?.find(item => item.type === "text")?.text;
+      if (typeof text !== "string") throw Error("Missing relay response");
+      const delivery = /^(ON|OFF) ACK ([0-9]+)$/.exec(text);
+      $("repeat-result").textContent = delivery ? "Repeat " + delivery[1].toLowerCase() +
+        ". Node A acknowledgments: " + delivery[2] + "." : text;
+    } catch (err) {
+      close(s,"Reconnect to Node B and read the delivery count to check the repeat.");
+    } finally {
+      if (s === active) { s.busy = false; controls(); }
+    }
+  }
+  for (const id of Object.keys(repeatTools)) $(id).onclick = () => repeatCommand(id);
+  $("connect").onclick = async () => {
+    if (!available || active) return;
+    const s = active = {phase:"connecting", sequence:0, used:0, buffer:new Uint8Array(2048), busy:false};
+    controls();
+    try {
+      s.device = await navigator.bluetooth.requestDevice({filters:[{services:[uuid(0)]}]});
+      check(s);
+      s.name = s.device.name || "Polyglot board";
+      s.onDisconnect = () => close(s,needsStatus ? "Disconnected. Reconnect and read AC status before another power command." : "Board disconnected.");
+      s.device.addEventListener("gattserverdisconnected",s.onDisconnect);
+      $("link-status").textContent = "Connecting…";
+      controls();
+      const server = await s.device.gatt.connect();
+      if (s !== active && active?.device !== s.device) server.disconnect();
+      check(s);
+      s.service = await server.getPrimaryService(uuid(0));
+      s.authTx = await s.service.getCharacteristic(uuid(1));
+      s.authRx = await s.service.getCharacteristic(uuid(2));
+      check(s);
+      s.onAuth = event => {
+        if (s === active && s.pending?.id === "auth") s.pending.resolve(decoder.decode(event.target.value));
+      };
+      s.authRx.addEventListener("characteristicvaluechanged",s.onAuth);
+      await s.authRx.startNotifications();
+      check(s);
+      s.phase = "locked";
+      $("link-status").textContent = s.name + " · locked";
+      $("result").textContent = "Unlock to use the AC controls.";
+      controls();
+    } catch (err) {
+      close(s,err.name === "NotFoundError" ? "No board selected or the board lacks this service." : "Connection failed. Check Bluetooth and reconnect.");
+    }
+  };
+  $("disconnect").onclick = () => active?.onDisconnect?.();
+  $("access").onsubmit = unlock;
+  $("on").onclick = () => callTool("on");
+  $("off").onclick = () => callTool("off");
+  $("status").onclick = () => callTool("status");
+  if (!available) {
+    $("link-status").textContent = window.isSecureContext ? "This browser has no Bluetooth LE access." : "Open this page over HTTPS for Bluetooth.";
+    $("manual").open = true;
+  }
+  controls();
+})();
+</script></main></body></html>

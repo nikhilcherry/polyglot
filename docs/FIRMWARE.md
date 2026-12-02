@@ -1,6 +1,6 @@
 # Firmware guide
 
-> **Hardware is not ready for the demo.** The software passed its checks, but the [bench sheet](BENCH.md) is blank. Host tests do not prove that the real GPIO, radio, flash storage, USB connection, Wi-Fi or bulbs work.
+> **AC remote firmware.** A uses `polyglot_ac_remote_a_ir5`. It serves Bluetooth MCP, relays power commands over LoRa, receives infrared on GPIO4 and sends Coolix 17–30°C on GPIO5 when its emitter is enabled and B requests it. B uses `polyglot_ac_remote`. B serves Bluetooth MCP and drives an active-high IR emitter on GPIO21. GPIO21 is also OLED reset, so B runs with its screen off. A displays the installation's six-digit access code. [AC setup](README.md) · [Version 2 release notes](VERSION_2.md)
 >
 > **Before starting firmware that can transmit, get approval for its actual radio settings, antenna, location and event, and record it in the bench sheet.** Attach the correct antenna first.
 
@@ -13,7 +13,8 @@ Do not flash the old `firmware/polyglot_hub` sketch on a Heltec V3, because its 
 | Part | Use |
 |---|---|
 | 2 × Heltec WiFi LoRa 32 V3 (ESP32-S3 and SX1262) | Node A and Node B. The one-node backup only needs A |
-| VS1838B IR receiver | Receives IR on Node A. There is no IR transmitter |
+| VS1838B IR receiver | Receives IR on Node A |
+| Optional active-high IR LED driver | Sends the optical test pattern from Node B on request |
 | 1–3 Philips WiZ bulbs | Must accept the local commands Polyglot uses. Bulbs that require signed commands are unsupported |
 | Local 2.4 GHz Wi-Fi | Connects the bulbs to Node B, or to Node A in the one-node build |
 
@@ -21,7 +22,9 @@ Do not flash the old `firmware/polyglot_hub` sketch on a Heltec V3, because its 
 
 | Use | GPIO |
 |---|---|
-| **IR receiver output** | **4** |
+| **Node A IR receiver output** | **4** |
+| **Node A active-high AC emitter signal** | **5** |
+| Optional Node B IR driver signal | 5 with OLED, or 21 with OLED disabled in the matching B image |
 | LoRa NSS, SCK, MOSI, MISO | 8, 9, 10, 11 |
 | LoRa reset, busy, DIO1 | 12, 13, 14 |
 | OLED SDA, SCL, reset | 17, 18, 21 |
@@ -37,8 +40,11 @@ Holding PRG during a reset starts download mode instead of the firmware. Only ho
 
 | PlatformIO environment | Use |
 |---|---|
+| `polyglot_ac_remote_a_ir5` | Installed on A. Enables the GPIO5 emitter for B’s adjustable repeat and keeps the GPIO4 receiver and OLED active. |
+| `polyglot_ac_remote` | Installed on B. Drives the AC emitter on GPIO21. Build A and B from the same checkout to reuse the local access code and radio key. |
 | `polyglot` | Finale firmware for both nodes. The board's ID decides whether it runs as A or B |
 | `polyglot_one_node` | Backup in which A controls the bulbs. It shows **ONE-NODE BACKUP** |
+| `polyglot_b_ir21`, `polyglot_b_ir5` | Two-node firmware for the enrolled B with a USB-controlled optical test on the named pin |
 | `drivelink` | Original DriveLink firmware (the default environment) |
 | `field`, `standalone` | DriveLink outdoor tests |
 | `hw_probe` | Hardware check that does not transmit |
@@ -53,6 +59,8 @@ flock /tmp/polyglot-pio.lock .venv-pio/bin/pio run -d firmware/node -e polyglot_
 ```
 
 These commands only build the firmware. The first build downloads its tools and libraries. `flock` stops builds that use the same lock from running at once.
+
+For the Node B optical test, select the build matching the transmitter driver's signal wire. GPIO21 is also OLED reset. The GPIO21 image holds that line low at idle and skips display initialization. Disconnect a GPIO21 driver before booting a display-enabled image. On B's 115200-baud USB console, `STATUS` reports transmitter readiness and `PROBE` queues one test pattern. End each command with a newline. A clean reception has 23 timings in Node A's capture. [Bench procedure](evidence/connected-bench-2026-12-01.md#second-usb-adapter-and-node-bs-ir-test)
 
 ## Configure the nodes
 
@@ -102,7 +110,7 @@ Flashing must be done by someone with the board in front of them. Agents, CI and
 scripts/flash.sh
 ```
 
-The script needs an interactive terminal. It asks for the port, board and build, then requires an exact confirmation. It allows the two-node build on A or B, and the one-node build only on A. **It cannot check that the physical label is right, so check that yourself.**
+The script needs an interactive terminal. It lists the serial port and USB location, asks for the board and build, then requires an exact confirmation. Choose `two-node` for the standard image on either board, `one-node` for the backup on A, or `b-ir21` / `b-ir5` for the optical test on B. Check the physical board label against the USB socket before confirming.
 
 ## Pair the nodes
 
@@ -116,6 +124,8 @@ Once it is approved, do this on each **blank** board:
 4. At **Pair? release then click**, click PRG within five seconds.
 5. Let the board save its settings and restart.
 
+On the GPIO21 build, read the same prompts by sending `STATUS` to Node B's USB console. Keep the console open during the gesture. The optical transmitter can be ready while the radio or light installation still needs configuration.
+
 Wait at least seven seconds after both boards have restarted before the first action. **Ready** means that the node's own checks passed. It does not qualify the hardware or show that the other node is ready.
 
 Pairing only works on blank storage. If storage is damaged or the epochs do not match, stop and investigate. **Do not erase it just to clear the message.** Erasing it also removes the rules and request history. If A or B loses its storage, plan a new pairing for both nodes with a new epoch.
@@ -125,6 +135,7 @@ Pairing only works on blank storage. If storage is damaged or the epochs do not 
 | Message | What to check |
 |---|---|
 | `Board not enrolled` | Board ID and build. Node B cannot use the one-node build |
+| `Set installation epoch` | The board has blank storage and the public configuration. Pairing requires a build with the shared nonzero epoch |
 | `Hold PRG 3s to pair` | Storage is blank and the epoch is set. Pair only after approval |
 | `Pair? release then click` | Release PRG, then click it |
 | `Saving / checking flash` | Wait, and keep the board powered |

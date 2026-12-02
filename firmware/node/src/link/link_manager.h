@@ -150,9 +150,18 @@ class LinkManager : private MacListener {
   void onDuplicate(const protocol::Packet& packet, const transport::LinkQuality& quality, uint32_t nowMs);
   // Queues one TEXT message (truncated to MAX_PAYLOAD bytes). reliable = ACK + retries;
   // false = fire and forget (the pre-v0.2 behaviour, kept for comparison tests).
-  SubmitResult sendText(const char* text, size_t length, uint32_t nowMs, bool reliable = true);
+  SubmitResult sendText(const char* text, size_t length, uint32_t nowMs, bool reliable = true,
+                        uint32_t ackPeer = 0, uint16_t* handle = nullptr);
+  void cancelText(uint16_t handle) { mac_.cancel(handle); }
 
   void listenLights(LightListener* listener) { lights_ = listener; }
+#ifdef POLYGLOT_AC_REMOTE
+  // The AC application correlates and authenticates its own receipts. This
+  // queue uses the normal MAC, fresh intent TTL, channel and airtime gates.
+  void queueAc(const protocol::Packet& packet, uint32_t now) {
+    mac_.enqueue(TxClass::Intent, packet, now, 0, 0xAC01);
+  }
+#endif
   uint16_t sendLights(const protocol::lights::Message& m, bool fire, uint32_t now);
   void cancelLights(uint16_t handle) { mac_.cancel(handle); }
   bool lightsOutstanding(uint16_t handle) const { return mac_.outstanding(handle); }

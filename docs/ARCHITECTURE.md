@@ -2,14 +2,14 @@
 
 Polyglot turns a press on an ordinary IR remote into a light action. Claude, or another MCP client, can help set up a rule, but **it is not involved when a rule runs**. Node A holds approved rules and can run them with the laptop disconnected.
 
-This page explains the design. [Contracts](CONTRACTS.md) defines the exact formats and limits. [Status](STATUS.md) says what has been tested. The hardware path has not been qualified yet.
+This page describes the design and the [contracts](CONTRACTS.md) define its formats and limits. The physical Node A receiver and dashboard are working. End-to-end radio delivery and bulb readback still need verification. [Version 2 bench results](VERSION_2.md#what-works-today)
 
 ## Overview
 
 ```mermaid
 flowchart LR
   subgraph Laptop["Laptop: setup only"]
-    C["MCP client"] -->|stdio| M["MCP server<br/>13 tools"]
+    C["MCP client"] -->|stdio| M["MCP server<br/>14 tools"]
     P["Person at the page"] -->|"HTTP + WebSocket<br/>human token"| D
     M -->|"HTTP on 127.0.0.1"| D["Daemon"]
     D <--> Q[("SQLite")]

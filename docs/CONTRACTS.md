@@ -2,6 +2,8 @@
 
 This document defines the interfaces on the finale branch. Builders send format changes to the lead. Values and examples in tests/vectors use the same wire version. All ranges below include both endpoints. Reject unknown versions, extra fields, duplicate JSON keys, booleans in integer fields, floats, truncated input and noncanonical encodings at trust boundaries.
 
+The current `ac-control` branch extends the finale's 13 tools with the read-only `ac_status` tool. It calls `GET /api/ac` to read the latest decoded Coolix command and capture counters from Node A. The current snapshot also includes the node's rule storage readback. [Current API reference](API.md)
+
 ## USB and storage
 
 115200 baud, UTF-8 JSON objects, one per LF. Accept CRLF. A request is at most 512 bytes excluding the terminator. A response or event is at most 16,384 bytes. Discard an overlong line through its LF. In the finale build the serial input has no chat fallback. Reject debug text on the command side. Node debug logs never start with a JSON object. A recoverable req is a positive signed 31-bit integer. Exactly one final reply per request uses ev=reply, req and ok. On errors include error from the list below. Malformed lines without a recoverable request ID produce an error event. No unsolicited message completes a pending request. A reconnect abandons all outstanding requests. Never reuse an ID during a connection. Time out ordinary requests after 3 s and verified writes after 5 s. A timeout on a write has an unknown outcome until reconciliation.

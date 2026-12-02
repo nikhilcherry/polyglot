@@ -44,7 +44,7 @@ void CaptureEngine::latchLoss() {
 void CaptureEngine::noteUnavailable() { latchLoss(); }
 
 void CaptureEngine::checkDropped() {
-  const uint32_t dropped = source_.status().dropped;
+  const uint32_t dropped = source_.dropped();
   if (dropped != droppedSeen_) {
     droppedSeen_ = dropped;
     latchLoss();

@@ -21,7 +21,7 @@ NODE = ROOT / "firmware/node"
 def native_room(tmp_path_factory):
     binary = tmp_path_factory.mktemp("native-room") / "room"
     modules = ["capture", "capture_event", "capture_decode", "frame", "matcher", "matcher_gate",
-               "messages", "rules", "serial_api", "store", "wiz"]
+               "messages", "rules", "ac_ir", "serial_api", "store", "wiz"]
     src = NODE / "src"
     subprocess.run([
         "g++", "-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror", f"-I{src}",
@@ -70,6 +70,26 @@ class NativeHub(Hub):
 
 def wave(timings):
     return (" ".join(map(str, timings)) + "\n").encode()
+
+
+def test_usb_receiver_status_and_removed_transmit_command(native_room, tmp_path):
+    session = "1" * 32
+    def command(req, op, **fields):
+        return "U " + json.dumps(dict(req=req, session=session, op=op, **fields)) + "\n"
+
+    transcript = (command(1, "hello") + command(2, "ac_status") +
+                  command(3, "experiment_start", experiment="a" * 32) + "P 500\n" +
+                  command(4, "ac_send", setting=24) + command(5, "ac_status"))
+    result = subprocess.run([native_room, tmp_path / "node-a", tmp_path / "node-b",
+                             "fresh", "40501", "40502", "40503"], input=transcript,
+                            text=True, capture_output=True, check=True, timeout=15)
+    messages = [json.loads(line) for line in result.stdout.splitlines()]
+    replies = {m["req"]: m for m in messages if m["ev"] == "reply"}
+    assert replies[3]["ok"]
+    assert replies[4]["error"] == "unknown_op"
+    status = dict(ev="reply", session=session, ok=True, seen=None)
+    assert replies[2] == dict(status, req=2, captures=0, last_count=0)
+    assert replies[5] == dict(status, req=5, captures=1, last_count=1)
 
 
 @pytest.mark.parametrize("credit", [None, 0, 7], ids=["writable", "stalled", "partial"])

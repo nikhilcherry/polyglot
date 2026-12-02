@@ -34,14 +34,15 @@ bool readCode(const Json& j, unsigned id, DecodedCode& c) {
   }
   return codeValid(c);
 }
-enum class Op { Hello, List, Start, Stop, Code, Begin, Frame, Commit, Rule, Delete, Clear, Action };
+enum class Op { Hello, List, Start, Stop, Code, Begin, Frame, Commit, Rule, Delete, Clear, Action, AcStatus };
 struct Spec { Op op; const char* name; const char* keys[3]; };
 constexpr Spec specs[] = {
   {Op::Hello,"hello",{}}, {Op::List,"list",{}}, {Op::Start,"experiment_start",{"experiment"}},
   {Op::Stop,"experiment_stop",{"experiment"}}, {Op::Code,"code_put",{"slot","code"}},
   {Op::Begin,"matcher_begin",{"slot","length","sha256"}}, {Op::Frame,"matcher_frame",{"upload","offset","data"}},
   {Op::Commit,"matcher_commit",{"upload"}}, {Op::Rule,"rule_put",{"rule"}}, {Op::Delete,"rule_del",{"id"}},
-  {Op::Clear,"rules_clear",{}}, {Op::Action,"action_run",{"action"}}
+  {Op::Clear,"rules_clear",{}}, {Op::Action,"action_run",{"action"}},
+  {Op::AcStatus,"ac_status",{}}
 };
 const char* experimentError(ExperimentResult r) {
   if (r == ExperimentResult::Busy || r == ExperimentResult::Pending) return "busy";
@@ -241,11 +242,12 @@ void SerialApi::dispatch(uint64_t nowUs) {
   }
   if (sess != session_) return error("bad_request");
   if (auto err = remember(req_)) return error(err);
-  if (capture_.experimentActive() && op != Op::Hello && op != Op::List && op != Op::Stop)
+  if (capture_.experimentActive() && op != Op::Hello && op != Op::List && op != Op::Stop && op != Op::AcStatus)
     return error("busy");
-  if (op != Op::Hello && op != Op::List && op != Op::Stop && services_.actionBusy())
+  if (op != Op::Hello && op != Op::List && op != Op::Stop && op != Op::AcStatus && services_.actionBusy())
     return error("busy");
-  if (op != Op::Hello && op != Op::List && op != Op::Start && op != Op::Stop && !store_.healthy())
+  if (op != Op::Hello && op != Op::List && op != Op::Start && op != Op::Stop &&
+      op != Op::AcStatus && !store_.healthy())
     return error("store_error");
   auto str = [&j](View k) { return j.str(j.field(k)); };
   auto num = [&j](View k) { return j.integer(j.field(k)); };
@@ -380,6 +382,14 @@ void SerialApi::dispatch(uint64_t nowUs) {
       uint64_t id = 0;
       if (auto err = services_.submit(uint8_t(action),id)) return error(err);
       add(",\"request_id\":\"%016llx\"",static_cast<unsigned long long>(id));
+      break;
+    }
+    case Op::AcStatus: {
+      const AcMonitor* ac = services_.acMonitor();
+      if (!ac) return error("unavailable");
+      add(",\"captures\":%u,\"last_count\":%u",unsigned(ac->captures),unsigned(ac->lastCount));
+      if (ac->seen) add(",\"seen\":\"0x%06X\"",unsigned(ac->seenState));
+      else add(",\"seen\":null");
       break;
     }
   }

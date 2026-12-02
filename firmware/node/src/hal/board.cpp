@@ -7,7 +7,7 @@
 
 namespace drivelink::hal {
 
-void init() {
+void init(bool resetOled) {
   pinMode(board::LED, OUTPUT);
   digitalWrite(board::LED, LOW);
 
@@ -16,6 +16,7 @@ void init() {
   digitalWrite(board::VEXT_CTRL, LOW);
   delay(50);
 
+  if (!resetOled) return;
   pinMode(board::OLED_RST, OUTPUT);
   digitalWrite(board::OLED_RST, LOW);
   delay(20);

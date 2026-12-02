@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <U8g2lib.h>
 #include <Wire.h>
+#include <cstring>
 
 #include "drivelink_version.h"
 #include "hardware/board_config.h"
@@ -19,6 +20,9 @@ U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, board::OLED_SCL
 bool present = false;
 constexpr uint8_t PAGES = 8;        // 64 rows / 8 rows per page
 uint8_t nextPage = PAGES;           // PAGES = nothing left to send
+#ifdef POLYGLOT_FINALE
+FinaleLines lastFinaleLines;
+#endif
 
 void drawLine(uint8_t row, const char* text) {
   oled.drawStr(0, LINE_HEIGHT * (row + 1) - 1, text);
@@ -44,6 +48,9 @@ const char* linkStateName(LinkState s) {
 bool begin() {
   // U8g2 starts Wire on the OLED pins itself; it hangs if Wire was started first (D-006).
   oled.begin();
+#ifdef POLYGLOT_FINALE
+  lastFinaleLines = {};
+#endif
   Wire.beginTransmission(OLED_ADDR);
   present = (Wire.endTransmission() == 0);
   return present;
@@ -154,6 +161,8 @@ void render(const StatusView& v) {
 void renderFinale(const FinaleView& view) {
   if (!present || nextPage < PAGES) return; // finish all eight pages before redrawing
   const auto lines = finaleLines(view);
+  if (std::memcmp(lines.row, lastFinaleLines.row, sizeof(lines.row)) == 0) return;
+  lastFinaleLines = lines;
   oled.clearBuffer();
   oled.setFont(u8g2_font_5x8_tf);
   for (uint8_t row = 0; row < 8; ++row) drawLine(row, lines.row[row]);

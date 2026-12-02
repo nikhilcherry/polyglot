@@ -8,6 +8,12 @@ struct FinaleView {
   char role = '?';
   polyglot::LightProgress event;
   const char* readiness = ""; // e.g. "RF disabled", "Wi-Fi offline" or "Experiment"
+  uint32_t receivedFromB = 0;
+  int repeatTemperature = 24;
+#ifdef POLYGLOT_A_IR_PIN
+  uint32_t emissions = 0;
+  bool emitterArmed = false;
+#endif
 };
 
 struct FinaleLines { char row[8][26]{}; };
@@ -16,6 +22,31 @@ inline FinaleLines finaleLines(const FinaleView& view) {
   using polyglot::LightStage;
   FinaleLines lines;
   auto& r = lines.row;
+#ifdef POLYGLOT_AC_REMOTE
+  snprintf(r[0], sizeof(r[0]), "POLYGLOT AC / NODE %c", view.role);
+  snprintf(r[1], sizeof(r[1]), "%.25s", view.readiness ? view.readiness : "");
+#ifdef POLYGLOT_AC_WIRED
+  snprintf(r[3], sizeof(r[3]), view.role == 'A' ? "RIGHT side" : "LEFT side");
+  snprintf(r[4], sizeof(r[4]), "Laptop -USB- A -LoRa- B");
+#else
+  snprintf(r[3], sizeof(r[3]), "Phone: Polyglot AC %c", view.role);
+  snprintf(r[4], sizeof(r[4]), "Access code: %s", POLYGLOT_AC_ACCESS_CODE);
+#endif
+#ifdef POLYGLOT_A_IR_PIN
+  if (view.role == 'A') {
+    if (view.emitterArmed) snprintf(r[7], sizeof(r[7]), "GPIO5 IR sent: %lu", (unsigned long)view.emissions);
+    else snprintf(r[7], sizeof(r[7]), "GPIO5 IR disabled");
+  }
+#endif
+  if (view.receivedFromB && view.repeatTemperature == 0) snprintf(r[6], sizeof(r[6]), "B: AC OFF #%lu", (unsigned long)view.receivedFromB);
+  else if (view.receivedFromB) snprintf(r[6], sizeof(r[6]), "B: COOL %d #%lu", view.repeatTemperature, (unsigned long)view.receivedFromB);
+#ifdef POLYGLOT_AC_WIRED
+  else snprintf(r[6], sizeof(r[6]), "A -> LoRa -> B");
+#else
+  else snprintf(r[6], sizeof(r[6]), "A -> LoRa -> B -> AC");
+#endif
+  return lines;
+#else
   const auto& ev = view.event;
   const auto& m = ev.message;
   const bool on = m.action == 240;
@@ -57,6 +88,7 @@ inline FinaleLines finaleLines(const FinaleView& view) {
 #endif
   snprintf(r[7], sizeof(r[7]), "Harmless lights only");
   return lines;
+#endif
 }
 
 // Renders to RAM; pump() sends one I2C page per call.

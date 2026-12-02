@@ -155,7 +155,7 @@ uint16_t LinkManager::sendLights(const protocol::lights::Message& m, bool fire, 
 }
 
 void LinkManager::onStarted(const TxEntry& e, uint32_t nowMs) {
-  if (lights_ && e.ackPeer) lights_->onFireStarted(e.id, e.seq(), nowMs);
+  if (lights_ && e.packet.header.type == protocol::MessageType::Polyglot && e.ackPeer) lights_->onFireStarted(e.id, e.seq(), nowMs);
 }
 
 void LinkManager::onTransmitted(const TxEntry& e, uint32_t nowMs) {
@@ -181,7 +181,7 @@ void LinkManager::onTransmitted(const TxEntry& e, uint32_t nowMs) {
 }
 
 void LinkManager::onAckMatched(const TxEntry& e, uint32_t nowMs) {
-  if (lights_ && e.ackPeer) lights_->onFireDelivered(e.id, nowMs);
+  if (lights_ && e.packet.header.type == protocol::MessageType::Polyglot && e.ackPeer) lights_->onFireDelivered(e.id, nowMs);
 }
 
 void LinkManager::onDelivered(const TxEntry& e, uint32_t nowMs) {
@@ -354,7 +354,8 @@ void LinkManager::storeText(bool outgoing, uint32_t peerId, uint16_t seq, const 
   lastText_.text[length] = 0;
 }
 
-SubmitResult LinkManager::sendText(const char* text, size_t length, uint32_t nowMs, bool reliable) {
+SubmitResult LinkManager::sendText(const char* text, size_t length, uint32_t nowMs, bool reliable,
+                                   uint32_t ackPeer, uint16_t* handle) {
   if (text == nullptr || length == 0) return SubmitResult::Invalid;
   if (length > protocol::MAX_PAYLOAD) length = protocol::MAX_PAYLOAD;
   protocol::Packet packet;
@@ -362,7 +363,7 @@ SubmitResult LinkManager::sendText(const char* text, size_t length, uint32_t now
   packet.header.flags = reliable ? protocol::FLAG_ACK_REQUESTED : 0;
   packet.payloadLength = static_cast<uint8_t>(length);
   for (size_t i = 0; i < length; ++i) packet.payload[i] = static_cast<uint8_t>(text[i]);
-  if (mac_.enqueue(TxClass::Text, packet, nowMs) == TxQueue::Admit::Full) {
+  if (mac_.enqueue(TxClass::Text, packet, nowMs, 0, 0, handle, ackPeer) == TxQueue::Admit::Full) {
     stats_.textsRejected++;
     return SubmitResult::QueueFull;
   }

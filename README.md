@@ -1,8 +1,14 @@
 # Polyglot
 
-Team ARVYO's wHACKiest 2026 Track 1 entry connects an old IR remote to Philips WiZ lights. The finale design gives Claude an MCP interface to run a prediction experiment and propose a rule. A person checks the signal and approves the exact rule. Node A listens for the trigger, and Node B controls the listed bulbs.
+Polyglot turns a Coolix-compatible AC on and off from a phone using MCP over Bluetooth. Connect to Node A near you to relay commands over LoRa. Connect directly to Node B when you are near the AC. B emits both power commands on GPIO21.
 
-**Software verified locally. Hardware NO-GO.** A fresh checkout passed 574 Python and host tests, 152 DriveLink checks, the public and sealed prediction benchmarks, and all firmware builds. Both simulator demos passed ten consecutive clean runs. Compiled C++ nodes restarted from their own storage and operated three loopback bulbs after the laptop server stopped. See the [feature status](docs/STATUS.md) and [build log](docs/BUILD_LOG.md).
+[Open the AC remote](https://polyglot-docs.premortem.tech/ac-remote.html) · [Setup and use](docs/README.md) · [Version 2 release notes](docs/VERSION_2.md)
+
+## Earlier finale release
+
+The finale recorded a hardware NO-GO. Its release checkout passed 574 Python and host tests, 152 DriveLink checks, the public and sealed prediction benchmarks, and all firmware builds. Both simulator demos passed ten consecutive clean runs. Compiled C++ nodes restarted from their own storage and operated three loopback bulbs after the laptop server stopped. See the [feature status](docs/STATUS.md) and [build log](docs/BUILD_LOG.md).
+
+Node A listens for infrared signals from external remotes. On the current `ac-control` branch, **Node activity & maintenance** shows rule storage and lets you read the latest decoded Coolix command and capture count. The reported command describes the remote press. The appliance’s physical state requires a separate observation. [Operator guide](docs/GETTING_STARTED.md#check-a-connected-node)
 
 ![The simulated 24°C check shows a 48-bit match on attempt three. The earlier mismatch and already-heard attempt remain visible.](docs/evidence/first-press-comparison.png)
 
@@ -22,7 +28,7 @@ The [documentation index](docs/README.md) lists the contracts, evidence, demo gu
 
 ## Development setup on Linux
 
-Use a local checkout of the finale-build branch. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). The browser test needs Chrome or Chromium on PATH. Set POLYGLOT_CHROME to its executable path if needed. The full verification suite also checks the `claude` executable on PATH, pinned to Claude Code 2.1.332. The simulator and offline parser run without Claude or provider credentials. Run the commands in the repository root. The first dependency installation and firmware build require internet access.
+Run these commands in the `ac-control` checkout to include Coolix support. These commands assume Python 3.12, uv, Git, flock and a host C++ compiler on PATH. The native storage tests also need OpenSSL development headers and libcrypto (libssl-dev on Debian or Ubuntu). The browser test needs Chrome or Chromium on PATH. Set POLYGLOT_CHROME to its executable path if needed. The full verification suite also checks the `claude` executable on PATH, which must be Claude Code 2.1.332 or 2.1.333. The simulator and offline parser run without Claude or provider credentials. The first dependency installation and firmware build require internet access.
 
 ```bash
 uv venv --python python3.12 .venv-finale
@@ -58,7 +64,7 @@ For the independent backup, select **Call-button backup**, stop any open experim
 scripts/check.sh
 ```
 
-This runs the original and finale prediction benchmarks, Python and native checks, browser rehearsals, DriveLink suites and firmware builds. It prints the output directory and exits on a failed local check. Human hardware results and live Claude availability are separate. With the simulator running, `scripts/claude-demo.sh --check` checks the actual Claude client against a local endpoint that performs no inference. Its active context and outbound request must expose exactly the thirteen Polyglot tools. The ten live provider sessions remain **UNVERIFIED** because the isolated launcher has no provider credential on this machine. The stage page supports both sentences through **Offline parser, no AI**.
+This runs the original and finale prediction benchmarks, Python and native checks, browser rehearsals, DriveLink suites and firmware builds. It prints the output directory and exits on a failed local check. Human hardware results and live Claude availability are separate. With the simulator running, `scripts/claude-demo.sh --check` checks the actual Claude client against a local endpoint that performs no inference. Its active context and outbound request must expose exactly the 14 Polyglot tools on this branch. The finale release recorded its ten live provider sessions as **UNVERIFIED**. The stage page supports both sentences through **Offline parser, no AI**.
 
 ## What the laptop can demonstrate
 
@@ -74,7 +80,7 @@ To run both Linux integration tests, use the command below. The tests start thei
 
 The original experiment uses synthetic encoder outputs. At 4% jitter, with 18, 21 and 28°C taught, it gave 304 correct intermediate predictions, zero wrong answers and 144 abstentions. At 12% jitter with five temperatures taught, it gave eleven wrong answers. The finale evaluation returned 928 correct, zero wrong and 4,952 abstentions across 14 conditions. At 8% and 12% noise it abstained on every available target. On a separately sealed synthetic corpus opened after the code freeze, it predicted 82 of 96 targets exactly, gave no wrong answers and abstained on 14. [Synthetic results and per-encoder counts](docs/PREDICTION_RESULTS.md)
 
-No real AC recording was supplied for this build. Real testing follows the [recording guide](docs/RECORDING_GUIDE.md).
+The finale prediction benchmark had no real AC recording. Real testing follows the [recording guide](docs/RECORDING_GUIDE.md).
 
 A six-byte rule references a separately stored exact code or temperature matcher. The remote reports a command. It cannot measure the room temperature or verify the AC changed state. The two-node design uses unauthenticated LoRa for the link and local Wi-Fi for the bulbs. A LoRa ACK confirms delivery only. Bulb confirmation requires a fresh, matching report from every listed bulb.
 
@@ -84,4 +90,4 @@ Node storage has 512 normal publication positions, including setup. Interrupted 
 
 Nikhil A V, Shreyas R, Koustav Dey and Shaun Nihal are Team ARVYO. Shreyas contributed the DriveLink and IR receiver reference code. The pre-event baseline, dependency versions, teammate contributions and AI coding-tool disclosure are recorded in the [build log](docs/BUILD_LOG.md).
 
-The original ideathon deck, [ideathon architecture](docs/archive/IDEATHON_ARCHITECTURE.md) and hack-day plan describe the earlier doorbell, voice and servo proposal. The finale uses receive-only IR, two Heltec nodes and explicit WiZ light commands. For the current pitch, use the [stage runbook](docs/DEMO_RUNBOOK.md) and [judge answers](docs/JUDGE_QA.md).
+The original ideathon deck, [ideathon architecture](docs/archive/IDEATHON_ARCHITECTURE.md) and hack-day plan describe the earlier doorbell, voice and servo proposal. The finale used receive-only IR, two Heltec nodes and explicit WiZ light commands. For that presentation, use the [stage runbook](docs/DEMO_RUNBOOK.md) and [judge answers](docs/JUDGE_QA.md).

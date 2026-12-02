@@ -1,4 +1,4 @@
-"""The thirteen local Polyglot tools, served over MCP stdio."""
+"""The seventeen local Polyglot tools, served over MCP stdio."""
 from __future__ import annotations
 
 import asyncio
@@ -211,6 +211,18 @@ def public_drift(reason: str) -> str:
     return "unrecognized_inventory_difference"
 
 
+class AcCode(BaseModel):
+    state: Annotated[str, Field(pattern=r"^0x[0-9A-F]{6}$")]
+    power: Literal["off", "cool", "other"]
+    temperature: Annotated[int, Field(strict=True, ge=17, le=30)] | None
+
+
+class Ac(BaseModel):
+    last_seen: AcCode | None
+    captures: int
+    last_timing_count: int
+
+
 DriftReason = Annotated[str, AfterValidator(public_drift)]
 
 
@@ -230,6 +242,7 @@ ROUTES = {
     "delete_rule": ("POST", "/api/rules/delete", {"rule": Rule}),
     "recent_activity": ("GET", "/api/activity", {"activity": list[Activity]}),
     "send_signal": ("POST", "/api/send", {"request_id": ActionId}),
+    "ac_status": ("GET", "/api/ac", {"ac": Ac}),
 }
 SCHEMAS = {name: {key: TypeAdapter(kind) for key, kind in fields.items()}
            for name, (_, _, fields) in ROUTES.items()}
@@ -259,6 +272,8 @@ mcp = FastMCP("polyglot", mask_error_details=True, instructions=(
     "Report the source label. A person confirms each capture on the page. Code solves the prediction. "
     "Report ABSTAIN and its reason without guessing. A person starts the final check. "
     "Read the exact draft read-back. Only a person approves on the page. Only active means saved. "
+    "For the AC, heard means this node's receiver saw its own LED send the right code. It does not prove "
+    "that the AC responded, so ask the person. "
     "An action request ID means admitted; use recent_activity to see whether all lights confirmed."
 ))
 
@@ -398,6 +413,12 @@ async def recent_activity() -> dict:
 async def send_signal(name: Light) -> dict:
     """Request the configured lights on or off. Check recent_activity for the confirmed result."""
     return await _call("send_signal", name=name)
+
+
+@mcp.tool
+async def ac_status() -> dict:
+    """Read Node A's last observed Coolix code, capture count since boot and last capture length."""
+    return await _call("ac_status")
 
 
 def main():

@@ -16,6 +16,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+
 # --------------------------------------------------------------------------- limits & constants
 WIRE_VERSION = 1
 MAX_REQUEST_BYTES = 512          # laptop -> node line, excluding the terminator
@@ -260,6 +261,7 @@ REQUEST_FIELDS: dict[str, tuple[frozenset[str], Any]] = {
     "rule_del": (frozenset({"id"}), _check_rule_del),
     "rules_clear": (frozenset(), None),
     "action_run": (frozenset({"action"}), _check_action),
+    "ac_status": (frozenset(), None),
 }
 OPS = tuple(REQUEST_FIELDS)
 WRITE_OPS = frozenset({"experiment_start", "experiment_stop", "code_put", "matcher_begin", "matcher_frame", "matcher_commit", "rule_put",
@@ -268,7 +270,7 @@ WRITE_OPS = frozenset({"experiment_start", "experiment_stop", "code_put", "match
 VERIFIED_WRITE_OPS = frozenset({"experiment_start", "experiment_stop", "code_put", "matcher_commit", "rule_put", "rule_del", "rules_clear"})
 FENCE_OPS = frozenset({"hello", "list", "experiment_start", "experiment_stop"})
 # Allowed while an experiment is running (no writes, no automation).
-EXPERIMENT_OPS = frozenset({"hello", "list", "experiment_stop"})
+EXPERIMENT_OPS = frozenset({"hello", "list", "ac_status", "experiment_stop"})
 
 
 def request_timeout(op: str) -> float:
@@ -381,6 +383,22 @@ def _ok_list(m: dict[str, Any]) -> bool:
             and all(r[2] in code_slots | matcher_slots for r in m["rules"]))
 
 
+def _ac_code(v: Any) -> bool:
+    return isinstance(v, str) and re.fullmatch(r"0x[0-9A-F]{6}", v) is not None
+
+
+def _ok_ac_status(m: dict[str, Any]) -> bool:
+    return ((m["seen"] is None or _ac_code(m["seen"]))
+            and is_int(m["captures"], 0, U32) and is_int(m["last_count"], 0, MAX_TIMINGS))
+
+
+def _ok_legacy_ac_reply(m: dict[str, Any]) -> bool:
+    return (is_int(m["send"], 0, U32)
+            and m["result"] in ("none", "listening", "heard", "different", "nothing")
+            and (m["state"] is None or _ac_code(m["state"]))
+            and (m["send"] == 0) == (m["state"] is None) == (m["result"] == "none"))
+
+
 REPLY_FIELDS: dict[str, tuple[frozenset[str], Any]] = {
     "hello": (frozenset({"version", "node", "boot", "seq", "simulated", "build", "capture_idle_us",
                          "capture_capable", "generation", "store_state", "execution_enabled"}), _ok_hello),
@@ -397,6 +415,7 @@ REPLY_FIELDS: dict[str, tuple[frozenset[str], Any]] = {
     "rule_del": (frozenset({"id"}), lambda m: is_int(m["id"], 1, 32)),
     "rules_clear": (frozenset({"rules"}), lambda m: m["rules"] == []),
     "action_run": (frozenset({"request_id"}), lambda m: _is_request_id(m["request_id"])),
+    "ac_status": (frozenset({"seen", "captures", "last_count"}), _ok_ac_status),
 }
 
 
@@ -409,7 +428,7 @@ def _try(fn: Any, arg: Any) -> bool:
 
 
 def validate_reply(op: str, m: dict[str, Any], *, req: int, session: str) -> dict[str, Any]:
-    """Host-side: check a node reply against the op that was asked. Returns `m` or raises ProtocolError.
+    """Check a node reply and return the current wire representation, or raise ProtocolError.
 
     ok:false replies must carry a fixed error code. ok:true replies must have exactly the documented fields.
     """
@@ -423,7 +442,12 @@ def validate_reply(op: str, m: dict[str, Any], *, req: int, session: str) -> dic
             raise ProtocolError("bad_json", "error reply shape")
         return m
     fields, check = REPLY_FIELDS[op]
-    if set(m) != fields | {"ev", "req", "session", "ok"}:
+    expected = fields | {"ev", "req", "session", "ok"}
+    if op == "ac_status" and m.keys() == expected | {"send", "result", "state"}:
+        if not _ok_legacy_ac_reply(m):
+            raise ProtocolError("bad_json", "legacy status values")
+        m = {k: v for k, v in m.items() if k in expected}
+    if m.keys() != expected:
         raise ProtocolError("bad_json", "reply fields")
     if not check(m):
         raise ProtocolError("bad_json", "reply values")

@@ -17,7 +17,7 @@ Rules enforced here for every transport:
   `on_event` as {"ev":"error","error":...,"host":true} so the server can invalidate the experiment;
 * after a write times out its outcome is unknown: further writes are refused (`unknown_result`) until a
   read-only `list` succeeds; nothing is ever retried or replayed automatically;
-* while an experiment runs only hello/list/experiment_stop are sent (no writes, no automation).
+* while an experiment runs the host can read status, take a fence or stop the experiment.
 """
 from __future__ import annotations
 
@@ -29,19 +29,11 @@ import threading
 from typing import Any, Awaitable, Callable
 
 from . import protocol as P
+from .errors import HubError
 from .rules import MatcherTable, parse_matcher  # noqa: F401  (re-export for callers)
 
 log = logging.getLogger("polyglot.hub")
 EventCB = Callable[[dict[str, Any]], Awaitable[None]]
-
-
-class HubError(Exception):
-    """A request failed. `.code` is a fixed protocol error code; `.unknown` means a write MAY have happened."""
-
-    def __init__(self, code: str, detail: str = "", *, unknown: bool = False) -> None:
-        assert code in P.ERRORS, code
-        super().__init__(f"{code}: {detail}" if detail else code)
-        self.code, self.detail, self.unknown = code, detail, unknown
 
 
 class Reply(dict):
@@ -64,6 +56,7 @@ class Hub:
         self._closing: asyncio.Task | None = None
         self.hello: dict[str, Any] | None = None
         self.initial: Reply | None = None  # the `list` taken right after hello on every connection
+        self.rule_storage: dict[str, Any] | None = None
         self.session: str | None = None
         self.experiment: str | None = None
         self.uncertain = False
@@ -125,8 +118,10 @@ class Hub:
         self.uncertain = False
         self.experiment = None
         self.hello = self.initial = None
+        self.rule_storage = None
         self._splitter = P.LineSplitter(P.MAX_NODE_LINE_BYTES)
         self._events.clear()
+        self._events_ready = asyncio.Event()
         with self._inbox_lock:
             self._inbox.clear()
             self._drain_scheduled = False
@@ -178,10 +173,9 @@ class Hub:
             c, self._consumer = self._consumer, None
             if c is not asyncio.current_task():
                 c.cancel()
-                try:
-                    await c
-                except (asyncio.CancelledError, Exception):
-                    pass
+                # Absorb the consumer's cancellation while propagating cancellation
+                # of the reconnect/stop task that is awaiting its teardown.
+                await asyncio.gather(c, return_exceptions=True)
 
     def _transport_lost(self, reason: str = "disconnected") -> None:
         """Loop thread: the link is gone. Pending requests fail; the server is told via an error event."""
@@ -193,6 +187,7 @@ class Hub:
         self._closing = asyncio.create_task(self._close_quietly())
 
     async def _close_quietly(self) -> None:
+        await self._notify()  # release cursor waiters even when the consumer is stalled
         try:
             await self._close()
         except Exception:  # pragma: no cover
@@ -216,7 +211,7 @@ class Hub:
         if op == "experiment_start" and self.hello and not self.hello["capture_capable"]:
             raise HubError("unavailable", "receiver cannot account for capture loss")
         if self.experiment and op not in P.EXPERIMENT_OPS:
-            raise HubError("busy", "experiment mode: only hello, list and experiment_stop")
+            raise HubError("busy", "command unavailable during an experiment")
         if self.uncertain and write:
             raise HubError("unknown_result", "a previous write is unreconciled; list first")
         if self._next_req > P.MAX_REQ_ID:
@@ -267,6 +262,11 @@ class Hub:
             self.experiment = None
         elif op == "list":
             self.experiment = reply["experiment"]
+            self.rule_storage = {
+                "connection_id": self.connection_id,
+                "store_state": reply["store_state"],
+                "execution_enabled": reply["execution_enabled"],
+            }
             self.uncertain = False  # a read-only fence reconciles; the server compares contents itself
         elif op == "matcher_begin":
             self._uploads[reply["upload"]] = (fields["slot"], fields["sha256"])
@@ -288,7 +288,7 @@ class Hub:
         req, op, fields, fut = p
         write = op in P.WRITE_OPS
         try:
-            P.validate_reply(op, m, req=req, session=self.session)
+            m = P.validate_reply(op, m, req=req, session=self.session)
         except P.ProtocolError as e:
             fut.set_exception(HubError("unknown_result" if write else "bad_json", f"invalid reply: {e.detail}", unknown=write))
             return
@@ -381,7 +381,7 @@ class Hub:
             return
         self._events.append(ev)
         self._enqueued += 1
-        asyncio.ensure_future(self._notify())
+        self._events_ready.set()
 
     def _loss_pending(self) -> bool:
         return bool(self._events) and self._events[-1].get("host") is True and self._events[-1].get("error") == "capture_loss"
@@ -395,9 +395,10 @@ class Hub:
         assert self._ev_cv is not None
         cv = self._ev_cv
         while True:
-            async with cv:
-                await cv.wait_for(lambda: bool(self._events))
-                ev = self._events.popleft()
+            if not self._events:
+                self._events_ready.clear()
+                await self._events_ready.wait()
+            ev = self._events.popleft()
             cb = self.on_event
             try:
                 if cb is not None:
@@ -472,14 +473,25 @@ class SerialHub(Hub):
         self._wlock = threading.Lock()
 
     async def _open(self) -> None:
-        factory = self._factory
-        if factory is None:
-            import serial  # pyserial
+        def open_port():
+            options = {"timeout": 0.05, "write_timeout": 1.0}
+            if self._factory is not None:
+                return self._factory(self.port, self.baud, **options)
+            import serial
 
-            factory = serial.Serial
+            # Opening the CP2102 can pulse the Heltec's reset line. Leave both
+            # modem lines deasserted so the application boots normally.
+            port = serial.Serial(port=None, baudrate=self.baud, **options)
+            port.dtr = port.rts = False
+            port.port = self.port
+            port.open()
+            return port
+
         self._stop_evt = threading.Event()
-        self._ser = await asyncio.get_running_loop().run_in_executor(
-            None, lambda: factory(self.port, self.baud, timeout=0.05, write_timeout=1.0))
+        self._ser = await asyncio.get_running_loop().run_in_executor(None, open_port)
+        if self._factory is None:
+            # A command sent during the ESP32 boot banner can be lost or truncated.
+            await asyncio.sleep(1.5)
         self._thread = threading.Thread(target=self._reader, args=(self._ser, self._stop_evt),
                                         name="polyglot-serial-reader", daemon=True)
         self._thread.start()

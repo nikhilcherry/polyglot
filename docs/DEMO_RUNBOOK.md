@@ -30,7 +30,7 @@ Reconnect and read the node inventory. Show any drift. Reset and wait for A to c
 
 ### Claude availability on this setup
 
-With the simulator running, open a second terminal and run `scripts/claude-demo.sh --check`. This uses the installed Claude 2.1.332 client, the real local MCP server and a loopback endpoint that performs no inference. Check for thirteen matching outbound tool schemas and zero active agents, plugins, skills or slash commands. The client still lists built-in agent definitions in its catalogue. The active model context and callable tool list are checked separately.
+With the simulator running, open a second terminal and run `scripts/claude-demo.sh --check`. This uses the installed Claude Code 2.1.332 or 2.1.333 client, the real local MCP server and a loopback endpoint that performs no inference. Check for fourteen matching outbound tool schemas on the AC-control branch and zero active agents, plugins, skills or slash commands. The client still lists built-in agent definitions in its catalogue. The active model context and callable tool list are checked separately.
 
 On a human-operated setup with provider access, run one stage sentence per fresh session. For example, run `scripts/claude-demo.sh "If Amma sets the AC below 24, turn on my light"` after the first-press check. The launcher verifies the active context in the new process before submitting the sentence. A person must still read the draft and approve it on the page. A local program with unrestricted HTTP or file access could obtain the page token.
 

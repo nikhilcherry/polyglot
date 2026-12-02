@@ -92,6 +92,9 @@ class EdgeSource {
   virtual ~EdgeSource() = default;
   virtual bool pop(Edge& out) = 0;
   virtual EdgeStatus status() = 0;
+  // The engine checks for FIFO loss on both sides of a drain. Hardware
+  // sources can read that counter without sampling both PCNT peripherals.
+  virtual uint32_t dropped() { return status().dropped; }
 };
 
 struct Capture {

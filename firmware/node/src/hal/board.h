@@ -12,8 +12,8 @@ struct Identity {
   char role;        // 'A', 'B' or node_roles::UNASSIGNED
 };
 
-// Configures the LED, switches on Vext (OLED supply) and resets the OLED.
-void init();
+// Configures the LED, switches on Vext and optionally resets the OLED.
+void init(bool resetOled = true);
 
 Identity readIdentity();
 

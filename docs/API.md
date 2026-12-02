@@ -1,8 +1,30 @@
 # API reference
 
-Polyglot has two interfaces:
+## Phone MCP over Bluetooth
 
-- **MCP** for AI clients. It has 13 tools and returns only approved fields.
+Each enrolled board serves three AC power and status tools over its Bluetooth Low Energy GATT service. The [phone remote](ac-remote.html) implements this custom transport. Choose A for LoRa relay or B for direct infrared control.
+
+| Tool | Arguments | Successful result |
+|---|---|---|
+| `ac_turn_on` | `{}` | B finished transmitting cooling at the saved setpoint, such as `IR SENT 24C` |
+| `ac_turn_off` | `{}` | B finished transmitting the Coolix power-off code, `IR SENT OFF` |
+| `ac_status` | `{}` | B reports its last command as `STATUS OFF`, a cooling setpoint, or `STATUS UNKNOWN` |
+
+Node B exposes `ac_configure_repeat` with three required integer arguments. For example, `{"temperature_c":25,"ir_interval_ms":1000,"radio_interval_ms":1000}` requests 25°C every second on both links. Temperatures range from 17 to 30°C. Both intervals accept 1–2,147,483,647 milliseconds. Infrared frame duration, radio airtime and retries determine the shortest interval the hardware can deliver. B returns `REPEATING 25C` when it accepts this schedule.
+
+B sends the settings over LoRa. A runs the infrared timer on GPIO5 between radio messages. Repeating the same request keeps the run active. New settings take effect on A when it receives them. The original `ac_repeat_cool_24` tool still starts the 24°C preset. `ac_repeat_status` reports B’s run state and acknowledged LoRa messages. `ac_stop_repeat` sends a stop message. `ac_repeat_off` makes A emit the power-off command once per second until stopped. B returns `REPEATING OFF`. Both boards need firmware that includes this tool. These four tools take `{}`. Restart the repeat after B loses power.
+
+A’s OLED shows separate radio receive and completed infrared transmit counts. After Bluetooth authentication, the existing command characteristic accepts `IR24 ON`, `IR24 OFF` and `IR24?` to enable, disable or read A’s emitter for all temperatures. The reply gives the setting and transmissions since boot, for example `IR ON 3`. A remembers the enable setting across restarts.
+
+The service UUID is `8ce21000-2a89-448d-975c-8875a04fa451`. The four characteristics use the same suffix. Subscribe to `8ce21002` and write `AUTH ` followed by the six-digit access code to `8ce21001`. After `OK unlocked`, subscribe to indications on `8ce21004`. Write newline-terminated UTF-8 JSON-RPC messages to `8ce21003` using writes with response of at most 20 bytes. Reassemble indications through the newline. Requests can contain up to 1024 bytes before the newline.
+
+Send `initialize` with protocol version `2025-11-25`, client information and capabilities, then send `notifications/initialized`. Use `tools/list` to discover the available tools and `tools/call` to invoke one. After an interrupted power request, reconnect and request status before deciding to send another command. [MCP lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) · [Custom transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#custom-transports)
+
+## Laptop experiment interfaces
+
+The original laptop tools use these interfaces:
+
+- **MCP** for AI clients. The current `ac-control` branch exposes 14 tools, including a read-only Coolix receiver status query.
 - **Local HTTP and WebSocket** for the page. Some actions require the page's human token.
 
 Both use the daemon at `http://127.0.0.1:8770` by default. The [contracts](CONTRACTS.md) define the USB, LoRa and storage formats.
@@ -26,6 +48,7 @@ The server uses stdio. Start it with `.venv-finale/bin/python -m polyglot.mcp_se
 | `delete_rule` | `id` | Deletes a verified active rule, **without page approval** |
 | `recent_activity` | – | Shows signals received, action stages and errors |
 | `send_signal` | `name` | Turns the lights on or off now, **without page approval**. It does not send IR |
+| `ac_status` | – | Reads the last decoded Coolix code and infrared capture counts from Node A |
 
 MCP clients cannot confirm captures, arm or stop checks, approve or reject drafts, reset rules, use the parser, or press simulated buttons.
 
@@ -33,7 +56,7 @@ MCP clients cannot confirm captures, arm or stop checks, approve or reject draft
 
 | Field | Rules |
 |---|---|
-| `temperature` | Whole number from −32768 to 32767. The target must be untaught and within the taught range. The solver and rules have tighter limits |
+| Experiment `temperature` | Whole number from −32768 to 32767. A prediction target must be untaught and within the taught range. The solver and rules have tighter limits |
 | `learn_signal` `name`, `trigger` | 1–48 lowercase letters, digits or underscores, starting with a letter. Light action names are reserved |
 | `action`, `send_signal` `name` | `amma_light_on` or `amma_light_off` |
 | `range` | `{"below": 24}` **or** `{"min": 18, "max": 23}`. `min` and `max` are included, but `below` is not. The resulting range must be taught and cover at most 16 temperatures |
@@ -78,8 +101,11 @@ Every successful tool response includes `ok`, `simulated` and `source`:
 | `delete_rule` | `rule` |
 | `recent_activity` | `activity` |
 | `send_signal` | `request_id` |
+| `ac_status` | `ac` |
 
-MCP responses leave out raw timings, predicted bits, decoded codes and solver profiles. Errors look like `SIMULATED release_remote: …`. Unrecognised error codes become `request_refused`.
+Experiment and light-rule tools omit raw timings, predicted bits, decoded button codes and solver profiles. AC diagnostics expose the Coolix `state`, `power` and `temperature` in `last_seen` when a code is available. Errors look like `SIMULATED release_remote: …`. Unrecognised error codes become `request_refused`.
+
+The receiver returns `last_seen: null` until it decodes a Coolix frame. For a recognized code it reports `power` as `off` or `cool`, with the temperature in °C for cooling. An unfamiliar Coolix setting has `power: "other"` and retains its hexadecimal code. `captures` counts infrared captures since boot and `last_timing_count` counts timings in the latest capture, which may come from any remote. The AC’s physical state requires a separate observation.
 
 `send_signal` only confirms that a request was accepted. Find its `request_id` in `recent_activity` to see whether the bulbs reached `confirmed`.
 
@@ -120,6 +146,7 @@ The page can use these too.
 | `POST /api/rules/delete` | `{id}` | `delete_rule` |
 | `GET /api/activity` | – | `recent_activity` |
 | `POST /api/send` | `{name}` | `send_signal` |
+| `GET /api/ac` | – | `ac_status` |
 
 ### Page-only routes
 
@@ -148,7 +175,7 @@ MCP clients cannot use these:
 | `GET /api/history` | A list of experiments |
 | `GET /api/history/{id}` | One experiment. Viewing it does not change the current one |
 
-The state contains `simulated`, `source`, `connected`, `build`, `signals`, `drafts`, `rules`, `experiment`, `activity` and `drift`.
+The state contains `simulated`, `source`, `connected`, `build`, `rule_storage`, `signals`, `drafts`, `rules`, `experiment`, `activity` and `drift`. The most recent validated node inventory supplies `rule_storage.store_state` (`ok`, `unprovisioned` or `corrupt`) and the boolean `execution_enabled`. Its `connection_id` identifies the current USB or simulator session within this daemon. `rule_storage` is `null` while disconnected or awaiting the first inventory.
 
 ### Responses
 

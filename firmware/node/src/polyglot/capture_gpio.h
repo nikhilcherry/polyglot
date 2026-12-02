@@ -25,6 +25,7 @@ class GpioEdgeSource : public EdgeSource {
 
   bool pop(Edge& out) override;
   EdgeStatus status() override;
+  uint32_t dropped() override;
 
  private:
   bool hardwareCounter_ = false;

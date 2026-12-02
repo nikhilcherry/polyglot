@@ -69,6 +69,7 @@ bool GpioEdgeSource::begin() {
 }
 
 bool GpioEdgeSource::pop(Edge& out) { return ring.pop(out); }
+uint32_t GpioEdgeSource::dropped() { return ring.dropped(); }
 
 EdgeStatus GpioEdgeSource::status() {
   EdgeStatus s;

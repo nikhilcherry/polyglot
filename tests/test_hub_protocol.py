@@ -20,6 +20,23 @@ def test_tests_use_this_worktree():
     assert str(Path(polyglot.__file__).resolve()).startswith(str(Path(__file__).resolve().parents[1]))
 
 
+def test_passive_ir_status_accepts_only_known_wire_formats():
+    status = {"ev": "reply", "ok": True, "req": 1, "session": SESSION,
+              "seen": "0xB2BF40", "captures": 42, "last_count": 99}
+    legacy = {**status, "send": 1, "result": "heard", "state": "0xB2BF40"}
+    for reply in (status, legacy, {**legacy, "send": 0, "result": "none", "state": None}):
+        assert P.validate_reply("ac_status", reply, req=1, session=SESSION) == status
+    for reply in ({**status, "send": 0}, {**legacy, "setting": 24}, {**legacy, "send": False},
+                  {**legacy, "result": []}, {**legacy, "state": None}, {**legacy, "seen": "invalid"},
+                  {**legacy, "last_count": P.MAX_TIMINGS + 1}):
+        with pytest.raises(P.ProtocolError):
+            P.validate_reply("ac_status", reply, req=1, session=SESSION)
+    for removed in ("ac_send", "ac_repeat", "ac_stop"):
+        with pytest.raises(P.ProtocolError) as e:
+            P.encode_request(removed, 1, SESSION)
+        assert e.value.code == "unknown_op"
+
+
 # ---------------------------------------------------------------- requests
 def test_vector_valid_requests_parse():
     for m in vec("usb-v1.json")["valid"]:

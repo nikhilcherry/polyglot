@@ -105,8 +105,8 @@ class Polyglot:
             async with self.mutation:
                 try:
                     if not self.hub.connected or self.connection != self.hub.connection_id:
-                        self.experiments.invalidate("connection_lost")
-                        self.save()
+                        if self.experiments.invalidate("connection_lost"):
+                            self.save()
                         if now - last >= 2:
                             await self.connect()
                     elif self.experiments.pending_attempt():
@@ -177,9 +177,7 @@ class Polyglot:
         self.save()
         return l
 
-    def snapshot(self):
-        if self.store.failed:
-            raise StateError("store_error", 503)
+    def rule_snapshot(self):
         state = self.store.state
         drafts = [public_draft(d) for d in state["drafts"].values()]
         for d in drafts:
@@ -193,24 +191,35 @@ class Polyglot:
             for d in drafts
             if "rule_id" in d and d["status"] != "deleted"
         ]
-        signals = list(state["signals"].values())
-        if state["learning"] and state["learning"]["status"] != "learned":
-            signals = [*signals, state["learning"]]
         drift = list(state["drift"])
         if state["reset"] == "unknown" and "reset_outcome_unknown" not in drift:
             drift.append("reset_outcome_unknown")
+        return {"drafts": drafts, "rules": rules, "drift": drift}
+
+    def public_signals(self):
+        state = self.store.state
+        signals = list(state["signals"].values())
+        if state["learning"] and state["learning"]["status"] != "learned":
+            signals = [*signals, state["learning"]]
+        return signals
+
+    def snapshot(self):
+        if self.store.failed:
+            raise StateError("store_error", 503)
+        # Opening the serial port starts the handshake. Only a validated initial
+        # inventory establishes the node identity and its capabilities.
+        ready = self.hub.connected and self.hub.initial is not None
         return copy.deepcopy(
             {
                 "simulated": self.hub.simulated,
                 "source": self.hub.SOURCE,
-                "connected": self.hub.connected,
-                "build": (self.hub.hello or {}).get("build"),
-                "signals": signals,
-                "drafts": drafts,
-                "rules": rules,
+                "connected": ready,
+                "rule_storage": self.hub.rule_storage if ready else None,
+                "build": self.hub.hello["build"] if ready else None,
+                "signals": self.public_signals(),
+                **self.rule_snapshot(),
                 "experiment": self.experiments.public(),
-                "activity": state["activity"],
-                "drift": drift,
+                "activity": self.store.state["activity"],
             }
         )
 

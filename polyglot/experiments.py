@@ -85,13 +85,14 @@ class Experiments:
     def invalidate(self, reason):
         e = self.exp
         if not e or e["status"] not in OPEN:
-            return
+            return False
         e.update(status="invalid", reason=reason)
         if e["request"]:
             e["request"]["status"] = "interrupted"
         a = self.pending_attempt()
         if a:
             a.update(status="finished", result="BAD CAPTURE", reason=reason)
+        return True
 
     def create_record(self, experiment_id, boot, seq, reason=None):
         e = {
@@ -510,13 +511,8 @@ class Experiments:
         if not e:
             return None
         labels = {s: row["temperature"] for row in e["taught"] for s in row["seqs"]}
-        heard = [
-            {
-                **{k: raw[k] for k in ("seq", "start_ms", "end_ms", "overflow", "capture_loss")},
-                "temperature": labels.get(raw["seq"]),
-            }
-            for raw in self.store.prefix(e["id"], 2**32 - 1)
-        ]
+        heard = [{**row, "temperature": labels.get(row["seq"])}
+                 for row in self.store.capture_summaries(e["id"])]
         return {
             k: e[k]
             for k in (

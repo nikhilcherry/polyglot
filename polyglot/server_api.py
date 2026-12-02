@@ -8,14 +8,14 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import nlrule, protocol
+from . import ac, nlrule, protocol
 from .hub import HubError
 from .server_rules import ACTIONS
 from .server_store import StateError
 from .simhub import BUTTONS
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-TOOL_GET = {"/api/signals", "/api/experiment", "/api/prediction", "/api/rules", "/api/activity"}
+TOOL_GET = {"/api/signals", "/api/experiment", "/api/prediction", "/api/rules", "/api/activity", "/api/ac"}
 TOOL_POST = {
     "/api/learn",
     "/api/experiment/start",
@@ -188,13 +188,15 @@ def make_app(pg):
         return response(experiment=pg.experiments.public(exp))
 
     async def get(req):
-        s = pg.snapshot()
         path = req.path
+        if path == "/api/ac":
+            return response(ac=ac.public(await pg.hub.request("ac_status")))
         if path == "/api/state":
-            return web.json_response(s)
+            return web.json_response(pg.snapshot())
         if path == "/api/prediction":
-            return response(prediction=prediction(s["experiment"]))
+            return response(prediction=prediction(pg.experiments.exp))
         if path == "/api/rules":
+            s = pg.rule_snapshot()
             id_ = req.query.get("id")
             if id_ is not None and not (protocol.HEX32.fullmatch(id_) or re.fullmatch(r"[1-9][0-9]?", id_)):
                 bad()
@@ -205,8 +207,13 @@ def make_app(pg):
                 rules=[r for r in s["rules"] if id_ is None or str(r["id"]) == id_ or r["draft_id"] == id_],
                 drift=s["drift"],
             )
-        key = path.rsplit("/", 1)[-1]
-        return response(**{key: s[key]})
+        if path == "/api/signals":
+            return response(signals=pg.public_signals())
+        if path == "/api/experiment":
+            return response(experiment=pg.experiments.public())
+        if path == "/api/activity":
+            return response(activity=pg.store.state["activity"])
+        raise web.HTTPNotFound()
 
     async def mutate(req):
         data, path = req[DATA], req.path
@@ -303,6 +310,16 @@ def make_app(pg):
                 return response(request_id=reply["request_id"])
         raise web.HTTPNotFound()
 
+    shutting_down = False
+
+    async def notify_shutdown(app):
+        nonlocal shutting_down
+        shutting_down = True
+        for change in pg.listeners:
+            change.set()
+
+    app.on_shutdown.append(notify_shutdown)
+
     async def ws(req):
         socket = web.WebSocketResponse(heartbeat=30, max_msg_size=1024)
         await socket.prepare(req)
@@ -310,7 +327,7 @@ def make_app(pg):
         pg.listeners.add(change)
 
         async def stream():
-            while True:
+            while not shutting_down:
                 change.clear()
                 await asyncio.wait_for(socket.send_json(pg.snapshot()), 5)
                 await change.wait()

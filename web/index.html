@@ -84,7 +84,10 @@
           <div class="aux"><button data-sim="ac_power_off">Power off</button><button data-sim="ac_mode">Mode</button><button data-sim="ac_fan">Fan</button><button data-sim="unknown_remote">Unknown remote</button></div>
         </details>
       </section>
-      <section class="instrument" id="physical" hidden><p class="eyebrow">Independent input</p><h2>Physical remote</h2><p>Check the display, aim at Node A and press once. Release fully before the next press.</p></section>
+      <section class="instrument" id="physical" hidden><p class="eyebrow">Independent input</p><h2>Physical remote</h2>
+        <p id="physical-receiver">Connect Node A to receive and teach remote presses.</p>
+        <p id="physical-rules" class="note" hidden></p>
+      </section>
       <section class="output"><p class="eyebrow">Light readback</p><div id="light">Awaiting source</div></section>
     </aside>
   </div>
@@ -94,6 +97,9 @@
     <p id="history-status" role="status"></p><div id="records"></div>
   </section>
   <section class="utility"><details><summary>Node activity &amp; maintenance</summary>
+    <p id="rule-storage">Rule storage readback unavailable.</p>
+    <button type="button" id="read-ac" disabled>Read AC infrared status</button>
+    <p id="ac-readback" role="status"></p>
     <p class="note">After a cold reboot of a node, wait seven seconds from startup before making a fresh press to trigger the lights.</p>
     <p class="note">Reset clears rules and drafts. Taught buttons, matchers and experiment history are kept. Turning the bulbs off is a separate action.</p>
     <div class="controls"><button data-command="off">Turn lights off</button><button id="reset" data-command="reset">Reset rules &amp; drafts</button></div>

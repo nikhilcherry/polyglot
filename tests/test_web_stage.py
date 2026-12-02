@@ -14,6 +14,7 @@ from aiohttp.test_utils import TestServer
 from polyglot.daemon import Polyglot, make_app
 from polyglot.simhub import SimHub
 from polyglot.simnode import SimClock
+from polyglot.simremote import Frame
 
 
 class Page:
@@ -81,7 +82,7 @@ class Page:
 
 
 @asynccontextmanager
-async def browser(url):
+async def browser(url, *, ready=("#connection", "Node A connected"), init_script=None):
     binary = (os.environ.get("POLYGLOT_CHROME") or shutil.which("google-chrome") or
               shutil.which("chromium") or shutil.which("chromium-browser"))
     assert binary, "Install Chrome or Chromium, or set POLYGLOT_CHROME to its executable."
@@ -111,9 +112,11 @@ async def browser(url):
                     page = Page(ws)
                     await page.cdp("Runtime.enable")
                     await page.cdp("Page.enable")
+                    if init_script:
+                        await page.cdp("Page.addScriptToEvaluateOnNewDocument", source=init_script)
                     await page.viewport(1280, 720)
                     await page.cdp("Page.navigate", url=url)
-                    await page.has("#connection", "Node A connected")
+                    await page.has(*ready)
                     try:
                         yield page
                         assert page.exceptions == 0, "Browser reported a script exception"
@@ -186,6 +189,11 @@ async def run_stage(tmp_path, monkeypatch):
             await page.value("#remote-temp",25)
             await check_press(page,hub,"#press-temp","match")
             await page.has("#comparison","All 48 bits match across 2 parts.")
+            # Keep the closed journal lightweight even as checks accumulate.
+            assert await page.js("document.querySelectorAll('#records .byte, #records .records-list li').length") == 0
+            await page.click("#records [data-detail=captures] summary")
+            await page.has("#records .records-list", "Capture #1")
+            await page.click("#records [data-detail=captures] summary")
             assert "BAD CAPTURE" in await page.js("document.querySelector('#comparison').innerText")
             await page.js("window.scrollTo(0, 0)")
             assert await page.js("""(() => {
@@ -269,7 +277,12 @@ async def run_stage(tmp_path, monkeypatch):
             assert "MISMATCH" in await page.js("document.querySelector('#comparison').innerText")
             # The check belongs to the live experiment even with another session in the journal.
             assert await page.js("document.querySelector('#history').value") == first
+            # The target must be ready when keyboard focus arrives, before a queued toggle event.
+            await page.js("""document.querySelector('#records').addEventListener('focusin', event => {
+                window.bitsAtFocus = !!event.target.closest('details')?.querySelector('.bit-diff');
+            }, {once:true})""")
             await page.click("#comparison a")
+            assert await page.js("window.bitsAtFocus")
             assert await page.js("document.querySelector('#history').value") == ""
             await page.has("#records details[open]", "MISMATCH")
             assert await page.js("document.querySelector('#records details[open] .bit-diff') !== null")
@@ -332,10 +345,15 @@ async def run_stage(tmp_path, monkeypatch):
             hub.clock.advance(1000)
             await page.click("#press-temp")
             await page.has("#health","Invalid capture stream")
+            await page.has("#health","Choose Stop experiment before teaching a button or starting another experiment.")
             await page.has("#stream","invalid")
+            assert "still read the infrared receiver" in await page.js("document.querySelector('#physical-receiver').textContent")
             assert await page.js("document.querySelector('#request').disabled")
+            assert await page.js("document.querySelector('#start-exp').disabled")
             await page.click("#stop")
             await page.wait("document.querySelector('#stop').disabled")
+            await page.wait("!document.querySelector('#start-exp').disabled")
+            assert "choose stop experiment" not in (await page.js("document.querySelector('#health').innerText")).lower()
             # Drop a real reset reply on the fake USB link. The browser must show
             # uncertainty and drift until the node inventory can be read again.
             hub.faults.arm("disconnect_after", op="rules_clear")
@@ -348,3 +366,56 @@ async def run_stage(tmp_path, monkeypatch):
 
 def test_stage_keyboard_simulator_history_and_responsive_frames(tmp_path, monkeypatch):
     asyncio.run(run_stage(tmp_path, monkeypatch))
+
+
+def test_rule_storage_and_ac_readback_are_independent(tmp_path):
+    async def check():
+        hub = SimHub(clock=SimClock(manual=True))
+        hub.storage.state = "unprovisioned"
+        pg = Polyglot(hub, tmp_path)
+        async with TestServer(make_app(pg), host="127.0.0.1") as server:
+            async with browser(str(server.make_url("/"))) as page:
+                await page.click(".utility summary")
+                await page.has("#rule-storage", "unprovisioned. Rule execution enabled · false")
+                before = len(hub.sent_lines)
+                await page.click("#read-ac")
+                await page.has("#ac-readback", "No infrared captures yet. Captures · 0")
+                assert [json.loads(line)["op"] for line in hub.sent_lines[before:]] == ["ac_status"]
+                # Feed the existing synthetic Coolix corpus to the simulated receiver.
+                corpus = Path(__file__).parent / "baseline/predict-experiment/raw.txt"
+                with corpus.open() as rows:
+                    row = next(line for line in rows if line.startswith("IRCoolixAC 24 "))
+                timings = [int(value) for value in row.split()[2:-1]]  # exclude trailing idle gap
+                hub.node.receive(Frame(timings, None), hub.clock.now_ms())
+                await page.click("#read-ac")
+                await page.has("#ac-readback", "0xB2BF40 (cool 24°C). Captures · 1. Timings in latest capture · 99")
+                await page.wait("document.querySelector('#physical-rules').textContent.includes('require provisioning')")
+                await page.click("#start-exp")
+                await page.has("#exp-status", "running")
+                await page.click("#stop")
+                await page.has("#exp-status", "stopped")
+                await page.click("#change-mode")
+                await page.click("#learn")
+                for presses in (1, 2):
+                    hub.clock.advance(1000)
+                    await page.click("#press-call")
+                    await page.has("#exact-state", f"{presses}/2")
+                await page.click("#exact-draft")
+                await page.has("#drafts", "pending")
+                assert await page.js("document.querySelector('[data-command=approve]').disabled")
+                assert not await page.js("document.querySelector('[data-command=reject]').disabled")
+                hub.storage.state = "corrupt"
+                await pg.ordered("list", reconcile_rules=True)
+                await page.wait("document.querySelector('#physical-rules').textContent.includes('corrupt')")
+                assert "provision" not in await page.js("document.querySelector('#physical-rules').textContent")
+                assert await page.js("document.querySelector('[data-command=approve]').disabled")
+                hub.storage.state = "ok"
+                await pg.ordered("list", reconcile_rules=True)
+                await page.has("#rule-storage", "ok. Rule execution enabled · true")
+                assert not await page.js("document.querySelector('[data-command=approve]').disabled")
+                hub._transport_lost()
+                await page.has("#rule-storage", "readback unavailable")
+                assert await page.js("document.querySelector('#ac-readback').textContent === ''")
+                assert await page.js("document.querySelector('#read-ac').disabled")
+                assert pg.snapshot()["rule_storage"] is None
+    asyncio.run(check())

@@ -126,8 +126,10 @@ class Room final : public SerialServices, public StoreExecutor, public CaptureOb
     advance(8000);
   }
   void observeCapture(const Capture& frame) override {
+    monitor.observe(frame);
     output.observe(frame, saving ? TriggerTable{} : a.store.triggers());
   }
+  const AcMonitor* acMonitor() const override { return &monitor; }
   bool actionBusy() const override { return a.app.busy(); }
   const char* submit(uint8_t action, uint64_t& id) override { return a.app.submit(action, 0, ms, id); }
   void nonce(char out[33]) override {
@@ -204,6 +206,7 @@ class Room final : public SerialServices, public StoreExecutor, public CaptureOb
   Board a, b;
   Edges edges;
   CaptureEngine capture{edges};
+  AcMonitor monitor;
   PressGate gate;
   finale::CaptureOutput output{capture, gate};
   finale::UsbLines lines;

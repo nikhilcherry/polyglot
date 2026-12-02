@@ -27,7 +27,7 @@ def test_installed_launcher_checks_real_polyglot_without_a_model(tmp_path):
             assert b"Polyglot stdio and local daemon verified (SIMULATED)" in output
             assert b"Credential-free loopback inventory" in output
             assert process.returncode == 0, output.decode()
-            assert b"Runtime and outbound request each offered 13 tools" in output
+            assert b"Runtime and outbound request each offered 14 tools" in output
             listed = [line.decode() for line in output.splitlines() if line.startswith(b"mcp__")]
             assert listed == sorted("mcp__polyglot__" + name for name in ROUTES)
             assert b"Pre-prompt model context verified. Zero active agents or memory files." in output

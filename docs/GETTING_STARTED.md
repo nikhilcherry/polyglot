@@ -32,6 +32,14 @@ Open <http://127.0.0.1:8770>. The header should show **SIMULATED** and **Node A 
 
 After starting, wait at least seven seconds before a press that should turn on the lights.
 
+## Check a connected node
+
+On the page served by the hardware daemon, check the **PHYSICAL NODE** header, then expand **Node activity & maintenance**. The rule storage line shows the latest node inventory. `ok` and execution enabled `true` mean the node reported its rule engine enabled. `unprovisioned`, `corrupt`, or execution enabled `false` mean rule execution is unavailable. When storage is unprovisioned, you can still teach buttons and record experiments. Saved light rules require provisioning on Node A. A disconnect clears the readbacks. See the [firmware guide](FIRMWARE.md) for serial setup.
+
+Choose **Read AC infrared status**. The receive-only firmware supports this read during an experiment. On older firmware, the separate read can return `busy` while recording. Follow incoming presses in the **Signal journal** and read the AC status after the experiment ends. The receiver reports the number of infrared captures since boot and the timing count for its latest capture. To check a physical remote, point it at Node A, press a button once and read again. A recognized Coolix command shows its hexadecimal code and setting. Captures from other protocols can increase the counters while the latest decoded Coolix code stays unchanged.
+
+An MCP client can read the same receiver data with `ac_status`, including when rule execution is disabled. The decoded command describes what the remote requested. Check the appliance itself to verify its state. [API reference](API.md#mcp-tools)
+
 ## Demo 1: call button
 
 This is the shorter demo and does not use prediction.
@@ -104,7 +112,7 @@ The checkout's `.mcp.json` is for clients that support project MCP files. It use
 }
 ```
 
-`POLYGLOT_URL` must be `http://127.0.0.1:` followed by a port, with no trailing slash. Your client should show [13 tools](API.md#mcp-tools). Try *"List the taught Polyglot signals"* or *"Draft a rule that turns on Amma's light when the call button is pressed."*
+`POLYGLOT_URL` must be `http://127.0.0.1:` followed by a port, with no trailing slash. Your client should show [14 tools on the ac-control branch](API.md#mcp-tools). Try *"List the taught Polyglot signals"* or *"Draft a rule that turns on Amma's light when the call button is pressed."*
 
 A person still has to approve rules on the page. For a demo, do not give the client shell, browser or general HTTP tools. The [security limits](ARCHITECTURE.md#security-limits) explain why.
 

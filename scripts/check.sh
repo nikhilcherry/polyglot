@@ -103,7 +103,9 @@ ini = Path("firmware/node/platformio.ini").read_text()
     "extends = env:polyglot\nbuild_flags =\n    ${env:polyglot.build_flags}\n"
     f'    -include "{header}"\n')
 PYCONFIG
-flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -c "$out/configured.ini" -e paired_compile_only -j 2 | tee "$out/configured-build.txt"
+# A different project checksum makes PlatformIO clean its shared build root.
+# Keep this temporary configuration away from the production images.
+PLATFORMIO_BUILD_DIR="$out/configured-build" flock /tmp/polyglot-pio.lock "$pio" run -d firmware/node -c "$out/configured.ini" -e paired_compile_only -j 2 | tee "$out/configured-build.txt"
 step 8
 echo '8d50d8ed31549ad01f5995dde922d1aa0df1bc630ca0cb142c0c80b81be6d161  firmware/node/include/config/radio_config.h' | sha256sum -c -
 "$python" "$root/scripts/check-repo.py"

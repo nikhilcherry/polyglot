@@ -56,6 +56,34 @@ def test_engine_matches_and_debounces():
     assert not e.observe(3100, 3120, OTHER, None).fired
 
 
+def test_offline_daemon_retries_without_rewriting_unchanged_state(tmp_path, monkeypatch):
+    async def case():
+        pg = Polyglot(SimHub(), tmp_path)
+        retried = asyncio.Event()
+        opens = 0
+
+        async def offline():
+            nonlocal opens
+            opens += 1
+            if opens > 1:
+                retried.set()
+            raise OSError("unplugged")
+
+        monkeypatch.setattr(pg.hub, "_open", offline)
+        await pg.start()
+        try:
+            writes = pg.store.db.total_changes
+            listener = asyncio.Event()
+            pg.listeners.add(listener)
+            await asyncio.wait_for(retried.wait(), 5)
+            assert pg.store.db.total_changes == writes
+            assert not listener.is_set()
+        finally:
+            await asyncio.wait_for(pg.close(), 2)
+
+    asyncio.run(case())
+
+
 def test_nl_parser_uses_only_taught_names():
     sentence = "When the call button is pressed, turn on Amma's light"
     assert nlrule.parse(sentence, ["call_button"]) == {"trigger": "call_button", "action": "amma_light_on"}
@@ -139,3 +167,35 @@ def test_exact_teaching_ignores_a_delayed_pre_request_press(tmp_path):
         finally:
             await pg.close()
     asyncio.run(case())
+
+
+def test_dashboard_connection_waits_for_initial_inventory(tmp_path, monkeypatch):
+    async def run():
+        hub = SimHub()
+        pg = Polyglot(hub, tmp_path)
+        list_started = asyncio.Event()
+        release = asyncio.Event()
+        write = hub._write
+
+        async def hold_inventory(line):
+            if protocol.parse_request(line.rstrip(b"\n"))["op"] == "list":
+                list_started.set()
+                await release.wait()
+            await write(line)
+
+        monkeypatch.setattr(hub, "_write", hold_inventory)
+        task = asyncio.create_task(pg.connect())
+        try:
+            await asyncio.wait_for(list_started.wait(), 2)
+            assert hub.hello and hub.connected
+            state = pg.snapshot()
+            assert not state["connected"] and state["build"] is None and state["rule_storage"] is None
+            release.set()
+            await task
+            assert pg.snapshot()["connected"]
+        finally:
+            release.set()
+            await asyncio.gather(task, return_exceptions=True)
+            await pg.close()
+
+    asyncio.run(run())

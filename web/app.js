@@ -9,7 +9,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
   const words = value => String(value ?? "").replaceAll("_", " ");
   const counts = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
-  const memory = new Map();
+  const memory = new WeakMap();
   let state = null;
   let live = false;
   let busy = false;
@@ -19,11 +19,13 @@
   let archive = null;
   let historyVersion = 0;
   let archiveVersion = 0;
+  let diagnosticsConnection = null;
+  let acRequest = null;
 
   // Preserve keyboard focus and open disclosures during unrelated snapshots.
-  function fill(id, html) {
-    if (memory.get(id) === html) return;
-    const target = $(id);
+  function fill(element, html) {
+    const target = typeof element === "string" ? $(element) : element;
+    if (memory.get(target) === html) return;
     const opened = [...target.querySelectorAll("details[open][data-detail]")].map(d => d.dataset.detail);
     const focused = target.contains(document.activeElement) ? document.activeElement.id : null;
     target.innerHTML = html;
@@ -31,7 +33,7 @@
       if (opened.includes(detail.dataset.detail)) detail.open = true;
     }
     if (focused && $(focused)) $(focused).focus({preventScroll:true});
-    memory.set(id, html);
+    memory.set(target, html);
   }
   function message(id, value) {
     const box = $(id);
@@ -225,29 +227,44 @@
       (e.code ? ' · ' + esc(e.code.proto) + ' / ' + esc(e.code.value) + (e.repeat ? ' · repeat' : '') : '') +
       (e.error ? ' · ' + esc(words(e.error)) : '') + '</li>').join("") || '<li>Waiting for activity.</li>');
   }
+  function journalExperiment() {
+    return $("history").value ? archive : state?.experiment;
+  }
+  function renderJournalDetail(detail, exp) {
+    const content = detail.lastElementChild;
+    if (!detail.open || !exp) {
+      fill(content, "");
+      return;
+    }
+    if (detail.dataset.detail === "captures") {
+      fill(content, exp.heard.map(c => '<li><b>Capture #' + esc(c.seq) + '</b> · ' +
+        (c.temperature == null ? 'Unlabelled' : esc(c.temperature) + '°C confirmed') + ' · ' + esc(c.start_ms) + '–' +
+        esc(c.end_ms) + ' ms' + (c.overflow ? ' · OVERFLOW' : '') + (c.capture_loss ? ' · CAPTURE LOSS' : '') + '</li>').join(""));
+      return;
+    }
+    const lock = exp.locks[detail.dataset.lockIndex];
+    const checks = exp.attempts[lock.lock_hash] || [];
+    fill(content, lockInfo(lock) + (checks.length ? checks.map((a,idx) =>
+      attemptView(lock,a,idx,false,exp.status === "invalid")).join("") : frameRows(lock.parts,null)));
+  }
   function renderJournal() {
-    const old = $("history").value !== "";
-    const exp = old ? archive : state?.experiment;
+    const exp = journalExperiment();
     if (!exp) {
-      fill("records", old ? "" : '<p class="note">Start an experiment to record captures and checks.</p>');
+      fill("records", $("history").value ? "" : '<p class="note">Start an experiment to record captures and checks.</p>');
       return;
     }
     const locks = exp.locks || [];
-    const data = exp.heard.map(c => '<li><b>Capture #' + esc(c.seq) + '</b> · ' +
-      (c.temperature == null ? 'Unlabelled' : esc(c.temperature) + '°C confirmed') + ' · ' + esc(c.start_ms) + '–' +
-      esc(c.end_ms) + ' ms' + (c.overflow ? ' · OVERFLOW' : '') + (c.capture_loss ? ' · CAPTURE LOSS' : '') + '</li>').join("");
     fill("records", '<p class="note">' + (state?.simulated ? "SIMULATED · " : "") + esc(exp.status.toUpperCase()) +
       (exp.reason ? ' · ' + esc(words(exp.reason)) : "") + ' · session <span class="hash">' + esc(exp.id) +
       '</span></p><details data-detail="captures"><summary>' + counts(exp.heard.length,"capture") +
-      ' heard by Node A</summary><ol class="records-list">' + data + '</ol></details>' +
+      ' heard by Node A</summary><ol class="records-list"></ol></details>' +
       locks.map((lock,i) => {
         const checks = exp.attempts[lock.lock_hash] || [];
-        return '<details id="check-' + esc(lock.lock_hash) + '" data-detail="' + esc(lock.lock_hash) + '"><summary>Lock ' + (i+1) + ' · ' +
+        return '<details id="check-' + esc(lock.lock_hash) + '" data-detail="' + esc(lock.lock_hash) + '" data-lock-index="' + i + '"><summary>Lock ' + (i+1) + ' · ' +
           esc(lock.temperature) + '°C · ' + counts(checks.length,"attempt") +
-          (checks.length ? ' · ' + checks.map(statusText).map(esc).join(' / ') : '') + '</summary><div class="lock-record">' +
-          lockInfo(lock) + (checks.length ? checks.map((a,idx) => attemptView(lock,a,idx,false,exp.status === "invalid")).join("") : frameRows(lock.parts,null)) +
-          '</div></details>';
+          (checks.length ? ' · ' + checks.map(statusText).map(esc).join(' / ') : '') + '</summary><div class="lock-record"></div></details>';
       }).join(""));
+    for (const detail of $("records").querySelectorAll("details[open]")) renderJournalDetail(detail, exp);
   }
 
   async function refreshHistory() {
@@ -290,6 +307,16 @@
       if (version === archiveVersion) message("history-status","Archived record unavailable.");
     }
   }
+  function ruleApprovalIssue() {
+    const storage = state?.rule_storage;
+    if (storage?.store_state === "unprovisioned") return "Stored light rules require provisioning on Node A.";
+    if (storage?.store_state === "corrupt") return "Node A reports corrupt rule storage. Rule approval is unavailable.";
+    if (storage && !storage.execution_enabled) return "Node A reports that rule execution is disabled.";
+    if (!storage && state?.drift.some(d => ["node_storage_unavailable", "node_execution_disabled"].includes(d))) {
+      return "Rule approval is unavailable on Node A.";
+    }
+    return "";
+  }
   function enableControls() {
     const e = state?.experiment;
     const can = live && !!state?.connected && !busy;
@@ -304,7 +331,7 @@
       confirm:running, solve:running && !pending && selectedNumber("judge-temp") != null,
       lock:running && !pending && judgeEligible(e), arm:running && e.lock && !pending, stop:open,
       learn:!open && !["waiting","learned"].includes(call?.status), exact:call?.status === "learned",
-      approve:!open, reset:!open, "press-temp":selectedNumber("remote-temp") != null,
+      approve:!open && !ruleApprovalIssue(), reset:!open, "press-temp":selectedNumber("remote-temp") != null,
     };
     for (const b of document.querySelectorAll("[data-command],[data-sim]")) {
       b.disabled = !can || (Object.hasOwn(canUse,b.dataset.command) && !canUse[b.dataset.command]);
@@ -327,6 +354,65 @@
     const text = lines[stage] || "";
     if ($("stage-feedback").textContent !== text) $("stage-feedback").textContent = text;
   }
+  function interruptedExperiment() {
+    return state?.experiment?.status === "invalid" && !state.experiment.stopped;
+  }
+  function renderDiagnostics() {
+    const connected = live && state?.connected;
+    let guidance = "Connect Node A to receive and teach remote presses.";
+    if (connected) {
+      guidance = interruptedExperiment() ?
+        "You can still read the infrared receiver under Node activity & maintenance." :
+        "Use Node A’s infrared receiver to teach a button or record an experiment. Check the remote display, aim at Node A and press once. Release fully between presses.";
+    }
+    $("physical-receiver").textContent = guidance;
+    message("physical-rules", connected ? ruleApprovalIssue() : "");
+    const storage = connected ? state.rule_storage : null;
+    // Older AC-capable daemons expose connection status without a storage generation.
+    const connection = connected ? (storage?.connection_id ?? "connected") : null;
+    if (connection !== diagnosticsConnection) {
+      diagnosticsConnection = connection;
+      acRequest = null;
+      message("ac-readback", "");
+    }
+    $("rule-storage").textContent = storage ?
+      "Rule storage · " + storage.store_state + ". Rule execution enabled · " + storage.execution_enabled + "." :
+      "Rule storage readback unavailable.";
+    $("read-ac").disabled = !connected || acRequest !== null;
+  }
+  async function readAc() {
+    if ($("read-ac").disabled) return;
+    const request = {};
+    acRequest = request;
+    $("read-ac").disabled = true;
+    message("ac-readback", "Reading the node’s infrared receiver…");
+    try {
+      const response = await fetch("/api/ac");
+      const body = await response.json();
+      if (acRequest !== request) return;
+      if (response.ok && body.ok) {
+        const {last_seen: seen, captures, last_timing_count: timings} = body.ac;
+        let decoded = captures ? "No Coolix code decoded yet." : "No infrared captures yet.";
+        if (seen) {
+          const setting = seen.power === "cool" ? "cool " + seen.temperature + "°C" :
+            seen.power === "off" ? "power off" : "unrecognized setting";
+          decoded = "Latest Coolix code · " + seen.state + " (" + setting + ").";
+        }
+        message("ac-readback", decoded + " Captures · " + captures + ". Timings in latest capture · " + timings + ".");
+      } else if (body.error === "busy" && state?.experiment?.status === "running") {
+        message("ac-readback", "The receiver is busy recording. Follow incoming presses in the Signal journal.");
+      } else {
+        message("ac-readback", "AC infrared status unavailable · " + words(body.error || "unknown_result") + ".");
+      }
+    } catch {
+      if (acRequest === request) message("ac-readback", "AC infrared status unavailable.");
+    } finally {
+      if (acRequest === request) {
+        acRequest = null;
+        renderDiagnostics();
+      }
+    }
+  }
   function render() {
     $("source").textContent = state ? state.simulated ? "SIMULATED" : "PHYSICAL NODE" : "Source pending";
     $("connection").textContent = !live ? "Link offline" : state?.connected ?
@@ -336,6 +422,10 @@
     else if (!state?.connected) alerts.push("Node disconnected. Saved rule status is unverified.");
     if (state?.drift.length) alerts.push("Node storage drift · " + state.drift.map(words).join(", "));
     if (state?.experiment?.status === "invalid") alerts.push("Invalid capture stream · " + words(state.experiment.reason));
+    if (interruptedExperiment()) {
+      const recovery = live && state.connected ? "Choose Stop experiment" : "Once reconnected, choose Stop experiment";
+      alerts.push(recovery + " before teaching a button or starting another experiment.");
+    }
     message("health",alerts.join("  "));
     $("simulator").hidden = !state?.simulated;
     $("physical").hidden = !state || state.simulated;
@@ -343,6 +433,7 @@
     renderExperiment(state?.experiment);
     renderDrafts();
     renderActivity();
+    renderDiagnostics();
     renderJournal();
     enableControls();
     announce();
@@ -424,10 +515,15 @@
     const details = $(link.hash.slice(1));
     if (details) {
       details.open = true;
+      renderJournalDetail(details, journalExperiment());
       details.querySelector("summary").focus();
     }
   });
   $("history").onchange = selectHistory;
+  $("read-ac").onclick = readAc;
+  $("records").addEventListener("toggle", event => {
+    if (event.target.matches("details[data-detail]")) renderJournalDetail(event.target, journalExperiment());
+  }, true);
   for (const id of ["judge-temp","teach-temp","remote-temp"]) $(id).oninput = enableControls;
   for (const [id, delta] of [["cooler",-1],["warmer",1]]) {
     $(id).onclick = () => {

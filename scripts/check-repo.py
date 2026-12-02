@@ -52,10 +52,32 @@ for record in git("rev-list", "--objects", "HEAD").splitlines():
         if check_path(name, oid):
             blob_paths.setdefault(oid, name)
 
-for oid, name in blob_paths.items():
-    if oid not in blocked_objects and git("cat-file", "-t", oid).strip() == b"blob":
-        if credentials.search(git("cat-file", "blob", oid)):
-            flagged.add(name)
+# Ask one Git process for types and one for contents. Keep at most one blob
+# in memory and avoid opening any object associated with a prohibited path.
+candidates = [oid for oid in blob_paths if oid not in blocked_objects]
+types = subprocess.check_output(
+    ["git", "cat-file", "--batch-check=%(objecttype)"],
+    input=b"".join(oid + b"\n" for oid in candidates),
+).splitlines()
+with subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as reader:
+    for oid, kind in zip(candidates, types, strict=True):
+        if kind not in {b"tree", b"commit", b"tag", b"blob"}:
+            raise SystemExit("Git object type unavailable during history check")
+        if kind != b"blob":
+            continue
+        reader.stdin.write(oid + b"\n")
+        reader.stdin.flush()
+        found, obj_type, size = reader.stdout.readline().split()
+        if found != oid or obj_type != b"blob":
+            raise SystemExit("Git returned an unexpected object during history check")
+        data = reader.stdout.read(int(size))
+        if len(data) != int(size) or reader.stdout.read(1) != b"\n":
+            raise SystemExit("Incomplete Git object during history check")
+        if credentials.search(data):
+            flagged.add(blob_paths[oid])
+    reader.stdin.close()
+    if reader.wait():
+        raise SystemExit("Git failed during history check")
 
 for encoded in git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split(b"\0"):
     if encoded:

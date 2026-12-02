@@ -46,6 +46,7 @@ class FakeSource : public EdgeSource {
   bool hardwareValid = true;
   bool lineHigh = true;
   bool stable = true;
+  unsigned snapshots = 0;
 
   void edge(uint64_t atUs, bool high) {
     ring.push(atUs, high);
@@ -58,7 +59,9 @@ class FakeSource : public EdgeSource {
     lineHigh = high;
   }
   bool pop(Edge& out) override { return ring.pop(out); }
+  uint32_t dropped() override { return ring.dropped(); }
   EdgeStatus status() override {
+    ++snapshots;
     EdgeStatus s;
     s.stable = stable && ring.empty();
     s.seen = ring.seen();
@@ -146,9 +149,13 @@ void testGapAroundIdleLimit() {
 
 void testPollIsBounded() {
   Rig r;
+  r.source.snapshots = 0;
+  r.engine.poll(r.now);
+  CHECK(r.source.snapshots == 1);  // one full hardware audit per idle poll
   r.send(Timings(301, 500));
   r.now += 60000;
   r.engine.poll(r.now);
+  CHECK(r.source.snapshots == 1);  // draining a full batch only needs the drop counter
   CHECK(r.engine.queued() == 0);
   CHECK(!r.engine.receiverIdle());
   size_t polls = 1;

@@ -1,6 +1,7 @@
 """Run a credential-free Claude inventory before admitting any stage sentence."""
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ from polyglot.mcp_server import ROUTES, origin
 root = Path(__file__).resolve().parents[1]
 names = set("""list_signals learn_signal experiment_start experiment_request_capture experiment_status
              experiment_solve prediction_lock prediction_status propose_rule rule_status delete_rule
-             recent_activity send_signal""".split())
+             recent_activity send_signal ac_status""".split())
 expected = {"mcp__polyglot__" + name for name in names}
 bootstrap = ("import sys; sys.path.insert(0,sys.argv[1]); "
              "from polyglot.mcp_server import main; main()")
@@ -29,6 +30,7 @@ server_args = ["-i", "PATH=" + os.defpath, "POLYGLOT_URL=" + origin(), sys.execu
 
 
 CATALOG = {"claude", "Explore", "general-purpose", "Plan", "statusline-setup"}
+SUPPORTED_VERSIONS = {"2.1.332 (Claude Code)", "2.1.333 (Claude Code)"}
 # These control-protocol features appear in the pinned CLI handshake. The
 # pre-prompt model context and outbound schema independently enumerate model tools.
 HOST_CAPABILITIES = set("""interrupt_receipt_v1 interrupt_cancel_queued_v1 interrupt_send_now_v1
@@ -74,6 +76,12 @@ def inventory(event):
     text = {"type", "subtype", "cwd", "session_id", "model", "uuid", "permissionMode",
             "apiKeySource", "claude_code_version", "output_style", "fast_mode_state",
             "original_cwd", "fast_mode_disabled_reason", "view_mode"}
+    if event.get("claude_code_version") == "2.1.333" and "written_at" in event:
+        try:
+            datetime.strptime(event["written_at"], "%Y-%m-%dT%H:%M:%S.%fZ")
+        except (TypeError, ValueError):
+            raise ValueError("unrecognized runtime timestamp") from None
+        text.add("written_at")
     flags = {"analytics_disabled", "product_feedback_disabled", "served_by_anthropic", "sandbox_enabled",
              "per_turn_effort_active", "ultrathink_available", "ultrathink_typed_raises"}
     channels = {"tools", "mcp_servers", "agents", "skills", "plugins", "slash_commands", "hooks",
@@ -284,7 +292,7 @@ async def run(directory, sentence, schemas):
     # Ignore inherited credentials, proxies, provider overrides and settings.
     offline = {**env, "ANTHROPIC_BASE_URL": "http://127.0.0.1:1", "HTTP_PROXY": "http://127.0.0.1:1",
                "HTTPS_PROXY": "http://127.0.0.1:1", "NO_PROXY": "127.0.0.1"}
-    optional = ("agents-md", "plugin-authoring", "privacy", "telemetry")
+    optional = ("agents-md", "plugin-authoring", "privacy", "telemetry", "verbs")
     settings = {"disableAllHooks": True,
                 "enabledPlugins": {"cc-plugin-" + n + "@builtin": False for n in optional}}
     common = ["--bare", "--restricted", "--no-chrome", "--disable-slash-commands", "--setting-sources", "",
@@ -294,7 +302,7 @@ async def run(directory, sentence, schemas):
             "--mcp-config", json.dumps({"mcpServers": {"polyglot": SERVER_CONFIG}}),
             "--allowedTools", ",".join(sorted(expected)), "--print", "--verbose",
             "--input-format", "stream-json", "--output-format", "stream-json"]
-    for flag, check in (("--version", lambda s: s.strip() == "2.1.332 (Claude Code)"),
+    for flag, check in (("--version", lambda s: s.strip() in SUPPORTED_VERSIONS),
                         ("--help", lambda s: all(f in s for f in args if f.startswith("--")))):
         output = await probe_output([binary, flag], directory, offline)
         if not check(output.decode()):
@@ -310,9 +318,9 @@ async def run(directory, sentence, schemas):
 
     tools = await local_inventory([binary, *args], directory, offline, schemas)
     print("Credential-free loopback inventory. Pre-prompt model context verified. Zero active agents or memory files.")
-    print("Runtime and outbound request each offered 13 tools. Zero runtime plugins, skills or slash commands.",
+    print(f"Runtime and outbound request each offered {len(tools)} tools. Zero runtime plugins, skills or slash commands.",
           *tools, sep="\n")
-    print("All 13 outbound input schemas matched local stdio. No inference.", flush=True)
+    print(f"All {len(tools)} outbound input schemas matched local stdio. No inference.", flush=True)
     if sentence == "--check":
         return
     if "ANTHROPIC_API_KEY" not in list(os.environ):

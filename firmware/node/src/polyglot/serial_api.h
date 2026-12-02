@@ -1,4 +1,5 @@
 #pragma once
+#include "polyglot/ac_ir.h"
 #include "polyglot/store.h"
 
 namespace polyglot {
@@ -31,6 +32,7 @@ class SerialServices {
   virtual bool executionAllowed() const { return true; }
   virtual const char* submit(uint8_t action, uint64_t& id) = 0;
   virtual void nonce(char out[33]) = 0;
+  virtual const AcMonitor* acMonitor() const { return nullptr; }
 };
 
 class SerialApi {
