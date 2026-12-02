@@ -8,7 +8,7 @@ objects compile to the same machine code, with only debug info differing.
 |---|---|
 | `src/ir/ir_bridge.h` (learn + replay any remote, IRremoteESP8266) | `firmware/node/src/app/finale_ir_bridge.*`, env `polyglot_ac_wired_ir` |
 | `src/ble/ble_notify.h` (WH-RING notify + LINK line) | `firmware/node/src/app/finale_ble_notify.h`, env `polyglot_ac_wired_ir_ble` (opt-in) |
-| `teach_mcp/server.py` | tools inside the `room-ac` MCP server (`~/Projects/whackiest-2026/room_ac/room_ac.py`) |
+| `teach_mcp/server.py` | tools inside the `room-ac` MCP server, `tools/room_ac/room_ac.py` (`python room_ac.py mcp`) |
 | `ring_mute/ring_mute_ble.py` | `tools/ring_mute/ring_mute_ble.py` (Windows as before, plus Linux via pactl/loginctl) |
 
 ## Pins
@@ -24,6 +24,13 @@ objects compile to the same machine code, with only debug info differing.
     IR SEND <PROTO> <0xHEX> <bits>     -> IRTX OK|FAILED|BUSY|ERROR ...     (A's LED)
     IR REMOTE <PROTO> <0xHEX> <bits>   -> IRTX QUEUED LORA ...              (B's LED)
     @ir send ... / @ir remote ...      same, Wormhole spelling
+    IRRAW? <offset>                    raw timings of the last UNKNOWN press (24 per line)
+    IRBUF <offset> t,t,...             load raw timings to send
+    IR SENDRAW <count> <kHz>           send them from A's LED
+
+Any remote the library can't name is kept as raw timings (`IRRX <n> UNKNOWN 0x<hash> <count>`),
+so it can still be learned and replayed, from A only (too long for one LoRa message), at an
+assumed 38 kHz carrier. Bursts under 12 timings are treated as noise.
     SAY <text>                         (BLE image only) LoRa text to B, for RING / OK
 
 Difference from Wormhole: A does not print `IRRX` lines unprompted, because A's console is
@@ -42,11 +49,23 @@ Same image for both boards (role from the chip ID). The pairing key comes from
 `data/ac-remote/` (private, ignored by git). Without it the build makes a NEW key and
 the boards won't pair, so copy it first.
 
+## Laptop tools (`tools/room_ac/`)
+- `room_ac.py`: AC sides (`set --left 25 --right 25`, `stop`, `status`) and the `room-ac` MCP server
+  with capture_ir, learn_button, list_devices, send_button, forget_device and one tool per learned
+  button (`<device>__<button>`). Learned buttons are stored in `devices.json` next to it.
+- `ir_blast.py <device> <button> --via remote --every 1000 --seconds 60`: repeat a learned button.
+  Over LoRa, one send a second uses ~9% of the hourly airtime limit per minute.
+- Tests: `python test_room_ac.py && python test_teach.py` (fake Node A console, no hardware).
+
 ## Tested
 - Real recording (9 captures of cool 24 from the AC remote source) through the exact
   injection path on the host: 9/9 decode to `COOLIX 0xB2BF40 24`.
 - room_ac fake-console tests (old + new teach tests) and an MCP stdio listing: learned
   buttons appear as `bedroom_fan__speed_up` style tools.
-- NOT tested on hardware: the new images have not been flashed. Untested: IRsend on GPIO19
+- On hardware (2 Dec): both boards run `polyglot_ac_wired_ir` with A's LED on GPIO19. A answered
+  INFO/AUTO/IRRX, B acknowledged AC settings over LoRa, a projector remote was learned through the MCP
+  (NEC 0x10C8E11E 32), and its code was queued over LoRa to B. Whether B's LED or the projector reacted
+  was not confirmed.
+- Earlier note: Untested: IRsend on GPIO19
   and GPIO21 handing the pin back to RMT, BLE on these boards (Wormhole saw one ipc1 stack
   canary boot crash with BLE), and ring_mute on Linux.
